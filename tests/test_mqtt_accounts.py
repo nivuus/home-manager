@@ -153,6 +153,46 @@ check("only HA, the agent, the operator and legacy accounts may publish "
       "the agent's commands",
       sorted(r for r in roles if may_publish(r, command)),
       ["home-assistant", "legacy-full-access", "operator", "system-agent"])
+# Home Assistant is one broker client for all its users: it may not publish
+# the commands that change the firewall, the Wi-Fi networks or the PPPoE
+# credentials. Topics as the agent subscribes to them (nivuus/mqtt).
+ADMIN_COMMANDS = (
+    "system_agent/nivuus/firewalld_manager/rule/set",
+    "system_agent/nivuus/firewalld_manager/enp3s0_zone_select/set",
+    "system_agent/nivuus/firewalld_manager/lanBridge_zone_select/set",
+    "system_agent/nivuus/hostapd_manager/new_ssid_input/set",
+    "system_agent/nivuus/hostapd_manager/new_password_input/set",
+    "system_agent/nivuus/hostapd_manager/new_security_select/set",
+    "system_agent/nivuus/hostapd_manager/new_bridge_select/set",
+    "system_agent/nivuus/hostapd_manager/command/add_hotspot",
+    "system_agent/nivuus/hostapd_manager/network_1/name/set",
+    "system_agent/nivuus/hostapd_manager/network_1/password/set",
+    "system_agent/nivuus/hostapd_manager/network_2/security/set",
+    "system_agent/nivuus/hostapd_manager/network_1/command/apply",
+    "system_agent/nivuus/hostapd_manager/network_2/command/delete",
+    "system_agent/nivuus/pppoe_credentials/username_input/set",
+    "system_agent/nivuus/pppoe_credentials/password_input/set",
+    "system_agent/nivuus/pppoe_credentials/command/save_credentials",
+    "system_agent/another-host/firewalld_manager/rule/set",
+)
+check("Home Assistant may publish none of the admin-only commands",
+      [t for t in ADMIN_COMMANDS if may_publish("home-assistant", t)], [])
+for role in ("system-agent", "operator", "legacy-full-access"):
+    check(f"{role} still publishes the admin-only commands",
+          [t for t in ADMIN_COMMANDS if not may_publish(role, t)], [])
+# What Home Assistant keeps: everything that is not one of those changes.
+for topic in (command,
+              "system_agent/nivuus/systemd_services/docker/restart",
+              "system_agent/nivuus/hostapd_manager/command/reload_hostapd",
+              "system_agent/nivuus/pppoe_credentials/command/test_connection",
+              "zigbee2mqtt/lamp/set", "homeassistant/status"):
+    check(f"Home Assistant still publishes {topic}",
+          may_publish("home-assistant", topic), True)
+check("the denials outrank every allow of the role",
+      min(a["priority"] for a in roles["home-assistant"] if not a["allow"])
+      > max(a["priority"] for a in roles["home-assistant"] if a["allow"]),
+      True)
+
 check("zigbee2mqtt may not overwrite the agent's discovery",
       may_publish("zigbee2mqtt", "homeassistant/switch/nivuus/x/config"),
       False)

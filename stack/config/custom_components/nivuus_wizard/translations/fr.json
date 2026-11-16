@@ -1,0 +1,330 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Serveur Nivuus",
+        "description": "Connectez-vous à l’agent système Nivuus, qui applique les modifications sur le serveur.",
+        "data": {
+          "ws_host": "Hôte de l’agent",
+          "ws_port": "Port de l’agent",
+          "ws_token": "Jeton de l’agent"
+        },
+        "data_description": {
+          "ws_host": "L’agent n’écoute que sur cette machine : gardez 127.0.0.1.",
+          "ws_port": "Le port WebSocket de l’agent.",
+          "ws_token": "NIVUUS_WS_TOKEN dans /etc/mqtt-system-agent.env sur le serveur."
+        }
+      },
+      "reconfigure": {
+        "title": "Connexion à l’agent",
+        "description": "Modifiez la façon dont Home Assistant joint l’agent.",
+        "data": {
+          "ws_host": "Hôte de l’agent",
+          "ws_port": "Port de l’agent",
+          "ws_token": "Jeton de l’agent"
+        },
+        "data_description": {
+          "ws_host": "L’agent n’écoute que sur cette machine : gardez 127.0.0.1.",
+          "ws_port": "Le port WebSocket de l’agent.",
+          "ws_token": "NIVUUS_WS_TOKEN dans /etc/mqtt-system-agent.env sur le serveur."
+        }
+      },
+      "network": {
+        "title": "Ce qu’il faut configurer",
+        "description": "Le serveur a {interfaces} interfaces réseau. Cochez ce que vous voulez passer.",
+        "data": {
+          "skip_wifi": "Passer le Wi-Fi",
+          "skip_pppoe": "Passer PPPoE",
+          "skip_firewall": "Passer le pare-feu",
+          "skip_vm": "Passer les machines virtuelles"
+        }
+      },
+      "wifi": {
+        "title": "Réseau Wi-Fi",
+        "description": "Ajoutez un réseau Wi-Fi ; il en existe déjà {existing_count}. Laissez le nom vide pour n’en ajouter aucun.",
+        "data": {
+          "wifi_ssid": "Nom du réseau (SSID)",
+          "wifi_password": "Phrase de passe",
+          "wifi_security": "Sécurité",
+          "wifi_band": "Bande"
+        }
+      },
+      "pppoe": {
+        "title": "Identifiants PPPoE",
+        "description": "L’identifiant et le mot de passe PPPoE de votre fournisseur d’accès. Laissez les deux vides pour ne rien changer.",
+        "data": {
+          "pppoe_username": "Identifiant",
+          "pppoe_password": "Mot de passe"
+        }
+      },
+      "firewall": {
+        "title": "Pare-feu",
+        "description": "Ouvrez des ports TCP dans une zone qui ne donne que sur des réseaux locaux. Séparez les ports par des virgules.",
+        "data": {
+          "firewall_zone": "Zone",
+          "firewall_ports": "Ports à ouvrir"
+        }
+      },
+      "vm": {
+        "title": "Machines virtuelles",
+        "description": "Le serveur a {vm_count} machines virtuelles. Choisissez celles à démarrer maintenant.",
+        "data": {
+          "vm_autostart": "Machines à démarrer"
+        }
+      },
+      "summary": {
+        "title": "Récapitulatif",
+        "description": "Wi-Fi : {wifi_configured}\nPPPoE : {pppoe_configured}\nPare-feu : {firewall_configured}\nMachines virtuelles : {vm_configured}\n\nValidez pour terminer."
+      }
+    },
+    "error": {
+      "cannot_connect": "L’agent est injoignable à cette adresse.",
+      "invalid_auth": "L’agent a refusé ce jeton.",
+      "timeout": "L’agent n’a pas répondu à temps.",
+      "agent_error": "L’agent a refusé la demande : {reason}",
+      "wifi_error": "Le réseau Wi-Fi n’a pas été ajouté : {reason}",
+      "pppoe_error": "Les identifiants PPPoE n’ont pas été enregistrés : {reason}",
+      "firewall_error": "Le port {port} n’a pas été ouvert : {reason}"
+    },
+    "abort": {
+      "already_configured": "L’agent est déjà configuré.",
+      "single_instance_allowed": "L’agent est déjà configuré.",
+      "reconfigure_successful": "La connexion à l’agent a été mise à jour."
+    }
+  },
+  "services": {
+    "add_firewall_rule": {
+      "name": "Ajouter une règle de pare-feu",
+      "description": "Ouvre un service, un port ou une redirection de port dans une zone qui ne donne que sur des réseaux locaux, de façon permanente et immédiate, sans recharger firewalld. Réservé aux administrateurs.",
+      "fields": {
+        "zone": {
+          "name": "Zone",
+          "description": "La zone firewalld."
+        },
+        "kind": {
+          "name": "Type",
+          "description": "Ce que la règle désigne : un service firewalld, un port ou une redirection de port."
+        },
+        "service": {
+          "name": "Service",
+          "description": "Le nom du service firewalld, pour une règle de service."
+        },
+        "port": {
+          "name": "Port",
+          "description": "Un port ou une plage comme 8000-8100, pour un port ou une redirection."
+        },
+        "protocol": {
+          "name": "Protocole",
+          "description": "Le protocole de transport, pour un port ou une redirection."
+        },
+        "to_address": {
+          "name": "Adresse de destination",
+          "description": "L’adresse IPv4 vers laquelle la redirection envoie."
+        },
+        "to_port": {
+          "name": "Port de destination",
+          "description": "Le port vers lequel la redirection envoie."
+        }
+      }
+    },
+    "remove_firewall_rule": {
+      "name": "Retirer une règle de pare-feu",
+      "description": "Ferme un service, un port ou une redirection de port dans une zone, de façon permanente et immédiate, sans recharger firewalld. Réservé aux administrateurs.",
+      "fields": {
+        "zone": {
+          "name": "Zone",
+          "description": "La zone firewalld."
+        },
+        "kind": {
+          "name": "Type",
+          "description": "Ce que la règle désigne : un service firewalld, un port ou une redirection de port."
+        },
+        "service": {
+          "name": "Service",
+          "description": "Le nom du service firewalld, pour une règle de service."
+        },
+        "port": {
+          "name": "Port",
+          "description": "Un port ou une plage comme 8000-8100, pour un port ou une redirection."
+        },
+        "protocol": {
+          "name": "Protocole",
+          "description": "Le protocole de transport, pour un port ou une redirection."
+        },
+        "to_address": {
+          "name": "Adresse de destination",
+          "description": "L’adresse IPv4 vers laquelle la redirection envoie."
+        },
+        "to_port": {
+          "name": "Port de destination",
+          "description": "Le port vers lequel la redirection envoie."
+        }
+      }
+    },
+    "set_interface_zone": {
+      "name": "Changer une interface de zone",
+      "description": "Déplace une interface locale vers une autre zone qui ne donne que sur des réseaux locaux. Une sortie Internet ou VPN ne change jamais de zone. Réservé aux administrateurs.",
+      "fields": {
+        "interface": {
+          "name": "Interface",
+          "description": "L’interface à déplacer."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "La zone qu’elle rejoint."
+        }
+      }
+    },
+    "create_wifi_network": {
+      "name": "Créer un réseau Wi-Fi",
+      "description": "Ajoute un réseau sur chaque radio. Le point d’accès redémarre : tous les appareils perdent le Wi-Fi une quinzaine de secondes. Réservé aux administrateurs.",
+      "fields": {
+        "ssid": {
+          "name": "Nom du réseau",
+          "description": "Le nom (SSID) du nouveau réseau, 32 octets au plus."
+        },
+        "password": {
+          "name": "Phrase de passe",
+          "description": "Inutile pour un réseau ouvert."
+        },
+        "security": {
+          "name": "Sécurité",
+          "description": "WPA2-PSK, WPA3-SAE, WPA2/WPA3-Mixed ou Open."
+        },
+        "bridge": {
+          "name": "Pont",
+          "description": "Le réseau local que le nouveau rejoint. Vide : le pont qu’aucun réseau principal n’utilise."
+        }
+      }
+    },
+    "update_wifi_network": {
+      "name": "Modifier un réseau Wi-Fi",
+      "description": "Renomme un réseau, change sa phrase de passe ou sa sécurité. Tous les appareils du point d’accès se reconnectent. Réservé aux administrateurs.",
+      "fields": {
+        "ssid": {
+          "name": "Nom du réseau",
+          "description": "Le nom actuel du réseau (SSID)."
+        },
+        "new_ssid": {
+          "name": "Nouveau nom",
+          "description": "Laissez vide pour garder le nom."
+        },
+        "password": {
+          "name": "Phrase de passe",
+          "description": "Laissez vide pour garder la phrase de passe actuelle."
+        },
+        "security": {
+          "name": "Sécurité",
+          "description": "Laissez vide pour garder la sécurité actuelle."
+        }
+      }
+    },
+    "delete_wifi_network": {
+      "name": "Supprimer un réseau Wi-Fi",
+      "description": "Supprime un réseau qui n’est pas le réseau principal d’une radio. Le point d’accès redémarre. Réservé aux administrateurs.",
+      "fields": {
+        "ssid": {
+          "name": "Nom du réseau",
+          "description": "Le nom actuel du réseau (SSID)."
+        }
+      }
+    },
+    "set_pppoe_credentials": {
+      "name": "Définir les identifiants PPPoE",
+      "description": "Enregistre l’identifiant et le mot de passe PPPoE du fournisseur d’accès. Une connexion active est rétablie ; une connexion inactive reste coupée. Réservé aux administrateurs.",
+      "fields": {
+        "username": {
+          "name": "Identifiant",
+          "description": "L’identifiant PPPoE."
+        },
+        "password": {
+          "name": "Mot de passe",
+          "description": "Laissez vide pour garder le mot de passe actuel."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_configured": {
+      "message": "L’intégration Serveur Nivuus n’est pas configurée : ajoutez-la d’abord, avec le jeton de l’agent."
+    },
+    "missing_field": {
+      "message": "Ce type de règle demande le champ {field}."
+    },
+    "cannot_connect": {
+      "message": "L’agent est injoignable. Vérifiez l’adresse de l’intégration."
+    },
+    "invalid_auth": {
+      "message": "L’agent a refusé le jeton enregistré. Reconfigurez l’intégration avec le jeton actuel."
+    },
+    "timeout": {
+      "message": "L’agent n’a pas répondu à temps. La modification est peut-être encore en cours : vérifiez la page du serveur avant de réessayer."
+    },
+    "agent_error": {
+      "message": "L’agent n’a pas pu exécuter la demande : {reason}"
+    },
+    "refused_zone_inactive": {
+      "message": "Refusé, rien n’a été modifié : aucune interface n’est rattachée à cette zone."
+    },
+    "refused_interface_unknown": {
+      "message": "Refusé, rien n’a été modifié : l’interface {interface} est rattachée à la zone mais n’existe pas."
+    },
+    "refused_interface_uplink": {
+      "message": "Refusé, rien n’a été modifié : l’interface {interface} porte une route par défaut : elle donne sur Internet ou sur un VPN."
+    },
+    "refused_interface_public": {
+      "message": "Refusé, rien n’a été modifié : l’interface {interface} a une adresse hors des plages locales."
+    },
+    "refused_interface_unaddressed": {
+      "message": "Refusé, rien n’a été modifié : l’interface {interface} n’a pas d’adresse IPv4, on ne peut donc pas prouver qu’elle est locale."
+    },
+    "refused_network_unreadable": {
+      "message": "Refusé, rien n’a été modifié : les interfaces, les routes ou les zones du serveur n’ont pas pu être lues."
+    },
+    "refused_other": {
+      "message": "Refusé, rien n’a été modifié ({reason}, {interface})."
+    },
+    "failed_invalid": {
+      "message": "L’agent a refusé la demande, rien n’a été modifié : {detail} n’est pas valide."
+    },
+    "failed_permanent": {
+      "message": "firewalld a refusé la modification, rien n’a été modifié : {detail}"
+    },
+    "failed_runtime": {
+      "message": "La modification est enregistrée mais pas encore active, firewalld a refusé de l’appliquer maintenant : {detail}"
+    },
+    "failed_unavailable": {
+      "message": "L’agent n’exécute pas la fonction dont cette action a besoin ({detail})."
+    },
+    "failed_unknown_network": {
+      "message": "Aucun réseau Wi-Fi ne porte ce nom."
+    },
+    "failed_exists": {
+      "message": "Un réseau Wi-Fi porte déjà ce nom."
+    },
+    "failed_unknown_bridge": {
+      "message": "Aucun point d’accès n’est configuré pour le réseau {detail}."
+    },
+    "failed_no_config": {
+      "message": "L’agent n’a aucun fichier hostapd configuré."
+    },
+    "failed_primary": {
+      "message": "C’est le réseau principal d’une radio : il ne peut pas être supprimé. Renommez-le plutôt."
+    },
+    "failed_no_change": {
+      "message": "Rien à modifier."
+    },
+    "failed_write": {
+      "message": "La configuration Wi-Fi n’a pas pu être écrite, rien n’a été modifié : {detail}"
+    },
+    "failed_apply": {
+      "message": "La modification est enregistrée, mais le point d’accès ne l’a pas prise en compte : {detail}"
+    },
+    "failed_save": {
+      "message": "Les identifiants PPPoE n’ont pas pu être appliqués : {detail}"
+    },
+    "failed_other": {
+      "message": "L’agent a signalé un échec ({code}) : {detail}"
+    }
+  }
+}

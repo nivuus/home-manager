@@ -101,6 +101,7 @@ RENDERED = ("zigbee2mqtt/configuration.yaml",)
 OWNED_TREES = (
     "config/custom_components/personas_home",
     "config/custom_components/nivuus_vpn",
+    "config/custom_components/nivuus_wizard",
 )
 
 

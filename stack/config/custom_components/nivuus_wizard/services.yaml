@@ -1,0 +1,130 @@
+# Admin-only actions (services.py). The selectors help the person filling the
+# form; the agent decides what a value may be.
+
+.firewall_rule: &firewall_rule
+  fields:
+    zone:
+      required: true
+      example: home
+      selector:
+        text:
+    kind:
+      required: true
+      example: port
+      selector:
+        select:
+          options:
+            - service
+            - port
+            - forward
+    service:
+      example: https
+      selector:
+        text:
+    port:
+      example: "8443"
+      selector:
+        text:
+    protocol:
+      example: tcp
+      selector:
+        select:
+          custom_value: true
+          options:
+            - tcp
+            - udp
+    to_address:
+      example: 192.0.2.10
+      selector:
+        text:
+    to_port:
+      example: "443"
+      selector:
+        text:
+
+add_firewall_rule: *firewall_rule
+
+remove_firewall_rule: *firewall_rule
+
+set_interface_zone:
+  fields:
+    interface:
+      required: true
+      example: lanBridge
+      selector:
+        text:
+    zone:
+      required: true
+      example: home
+      selector:
+        text:
+
+create_wifi_network:
+  fields:
+    ssid:
+      required: true
+      example: Guests
+      selector:
+        text:
+    password:
+      selector:
+        text:
+          type: password
+    security:
+      required: true
+      example: WPA2/WPA3-Mixed
+      selector:
+        select:
+          options:
+            - WPA2-PSK
+            - WPA3-SAE
+            - WPA2/WPA3-Mixed
+            - Open
+    bridge:
+      example: guestBridge
+      selector:
+        text:
+
+update_wifi_network:
+  fields:
+    ssid:
+      required: true
+      example: Guests
+      selector:
+        text:
+    new_ssid:
+      example: Visitors
+      selector:
+        text:
+    password:
+      selector:
+        text:
+          type: password
+    security:
+      example: WPA3-SAE
+      selector:
+        select:
+          options:
+            - WPA2-PSK
+            - WPA3-SAE
+            - WPA2/WPA3-Mixed
+            - Open
+
+delete_wifi_network:
+  fields:
+    ssid:
+      required: true
+      example: Guests
+      selector:
+        text:
+
+set_pppoe_credentials:
+  fields:
+    username:
+      required: true
+      selector:
+        text:
+    password:
+      selector:
+        text:
+          type: password

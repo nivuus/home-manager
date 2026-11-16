@@ -180,9 +180,40 @@ def _read(topic):
 # plugin; it must fill a whole topic level. The default for publishing and
 # subscribing is DENY: a topic a role does not name is closed to it -- in
 # particular system_agent/#, whose command topics run as root on the host.
+# The agent's command topics that change the firewall, the Wi-Fi networks or
+# the PPPoE credentials (nivuus/mqtt: FirewallManager, HostapdManager,
+# PppoeCredentials; `+` stands for the agent's device identifier). Home
+# Assistant is ONE broker client for all its users, so the broker cannot tell
+# an administrator from anyone else: its role may not publish there. Home
+# Assistant makes these changes through the admin-only actions of the
+# nivuus_wizard integration, over the agent's token WebSocket. The agent's own
+# role and the operator's still publish them.
+#
+# Keep in step with the agent: a command topic added there for one of these
+# changes must be added here, and to docs/claude/mqtt-admin-commands.md for the
+# installs whose accounts file already exists.
+ADMIN_COMMAND_TOPICS = (
+    # rule/set and each interface's <name>_zone_select/set
+    "system_agent/+/firewalld_manager/+/set",
+    # the add-network form's fields, then its button
+    "system_agent/+/hostapd_manager/+/set",
+    "system_agent/+/hostapd_manager/command/add_hotspot",
+    # each network's fields, then its apply and delete buttons
+    "system_agent/+/hostapd_manager/+/+/set",
+    "system_agent/+/hostapd_manager/+/command/+",
+    # the credentials form's fields, then its save button
+    "system_agent/+/pppoe_credentials/+/set",
+    "system_agent/+/pppoe_credentials/command/save_credentials",
+)
+# Above the role's allow on "#" (priority 0): the plugin applies the first
+# matching ACL in decreasing priority.
+ADMIN_COMMAND_DENY_PRIORITY = 10
+
 ROLES = (
-    ("home-assistant", "Home Assistant: the whole application tree.",
-     _readwrite("#")),
+    ("home-assistant", "Home Assistant: the whole application tree, except "
+     "the agent's admin-only command topics.",
+     [_acl("publishClientSend", topic, False, ADMIN_COMMAND_DENY_PRIORITY)
+      for topic in ADMIN_COMMAND_TOPICS] + _readwrite("#")),
     ("zigbee2mqtt", "zigbee2mqtt: its base topic and Home Assistant "
      "discovery, except the system agent's discovery and HA's birth topic.",
      [_acl("publishClientSend", "homeassistant/+/nivuus/#", False, 10),
