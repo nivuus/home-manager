@@ -38,6 +38,10 @@ kept from an earlier version is ignored.
 
 ## Rules not to undo
 
+- **The `home-assistant` role denies the agent's admin-only command topics**:
+  see [mqtt-admin-commands.md](mqtt-admin-commands.md), which also has the
+  `mosquitto_ctrl` commands for an accounts file that already exists.
+
 - **Never edit `dynamic-security.json` while the broker runs**: the plugin
   rewrites it from memory after the next change and your edit is lost. Use
   `mosquitto_ctrl` (helper `mqctl` in the spec), or stop the broker first.

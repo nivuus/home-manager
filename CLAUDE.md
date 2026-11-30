@@ -72,6 +72,18 @@
   (`zigbee2mqtt/mqtt-credentials.yaml`, `/etc/mqtt-system-agent.env`). Do
   not bring back a wizard password or a `legacy-full-access` client: a shared
   account can publish the agent's root command topics.
+- **Home Assistant's broker role may not publish the agent's admin-only
+  command topics** (firewall, Wi-Fi networks, PPPoE credentials:
+  `ADMIN_COMMAND_TOPICS` in `hooks/mqtt_accounts.py`). Home Assistant is one
+  broker client for all its users, so those changes go through the admin-only
+  actions of `nivuus_wizard`, over the agent's token WebSocket. Do not widen
+  the role back to a bare `#`. Actions, tests, and the `mosquitto_ctrl`
+  commands for an install whose accounts file exists:
+  [`docs/claude/mqtt-admin-commands.md`](docs/claude/mqtt-admin-commands.md).
+- **`nivuus_wizard` is versioned here** (it lived only on the reference host
+  until 2026-11-16) and is an `OWNED_TREES` entry like `nivuus_vpn`: an update
+  replaces the directory whole. Its config entry keeps the keys `ws_host`,
+  `ws_port`, `ws_token`, so an entry created before still loads.
 - **Le watchdog OTBR reste dehors**, désactivé en production le 2026-05-04 :
   213 redémarrages de passerelle par semaine pour zéro récupération.
 

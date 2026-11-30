@@ -286,6 +286,29 @@ with tempfile.TemporaryDirectory() as root:
     check("nivuus_vpn is laid down again",
           (vpn / "config_flow.py").is_file(), True)
 
+# nivuus_wizard: same rule. On a host that ran the integration before it was
+# versioned, the directory is replaced whole, stale modules included.
+with tempfile.TemporaryDirectory() as root:
+    dest = pathlib.Path(root) / DEST_REL
+    wizard = dest / "config" / "custom_components" / "nivuus_wizard"
+    (wizard / "__pycache__").mkdir(parents=True)
+    (wizard / "websocket_client.py").write_text("# unversioned predecessor\n")
+    (dest / "mosquitto").mkdir(parents=True)
+    (dest / "zigbee2mqtt").mkdir(parents=True)
+    (dest / "zigbee2mqtt" / "configuration.yaml").write_text("advanced:\n")
+
+    proc = run(root)
+    check("an update over nivuus_wizard succeeds", proc.returncode, 0)
+    check("a module of the unversioned nivuus_wizard does not survive",
+          (wizard / "websocket_client.py").exists(), False)
+    check("a stale nivuus_wizard __pycache__ does not survive",
+          (wizard / "__pycache__").exists(), False)
+    check("nivuus_wizard is laid down with its actions",
+          sorted(p.name for p in wizard.iterdir()),
+          ["__init__.py", "actions.py", "client.py", "config_flow.py",
+           "const.py", "icons.json", "manifest.json", "protocol.py",
+           "services.py", "services.yaml", "strings.json", "translations"])
+
 # --- un repertoire possede qu'on ne peut pas retirer fait echouer la phase --
 # Un lien symbolique (un depot de developpement monte a la main, par exemple)
 # ne se retire pas avec rmtree. Avaler cette erreur laissait copytree ecrire A
