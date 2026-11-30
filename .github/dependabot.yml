@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci"
+  # The images below run on the server. The shared release workflow releases
+  # only on fix, perf, refactor and feat subjects, so an image update (often a
+  # security fix) must be a `fix`, or it never reaches a release and
+  # `nivuus update` never installs it -- the rule desk and mqtt already follow.
+  # Only images pinned to a version are updated: the `latest` and `stable`
+  # tags of docker-compose.yml are left alone (see CLAUDE.md for why
+  # bgutil-pot-provider stays on `latest`).
+  - package-ecosystem: docker-compose
+    directory: "/stack"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "fix"
+      include: "scope"
+  - package-ecosystem: docker
+    directory: "/stack/stellantis-worker"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "fix"
+      include: "scope"
