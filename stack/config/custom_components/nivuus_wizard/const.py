@@ -50,6 +50,12 @@ FIREWALL_TIMEOUT = 45
 WIFI_TIMEOUT = 150
 PPPOE_TIMEOUT = 150
 VM_TIMEOUT = 120
+# A unit restart waits for systemctl (docker may take its stop timeout); a
+# guest VPN switch waits for NetworkManager's activation (up to 90 s in the
+# agent). Restarting docker restarts Home Assistant too: that reply never comes.
+SERVICE_TIMEOUT = 150
+GUEST_VPN_TIMEOUT = 150
+UPS_TIMEOUT = 30
 
 # Admin-only actions (services.py).
 SERVICE_ADD_FIREWALL_RULE = "add_firewall_rule"
@@ -59,6 +65,13 @@ SERVICE_CREATE_WIFI_NETWORK = "create_wifi_network"
 SERVICE_UPDATE_WIFI_NETWORK = "update_wifi_network"
 SERVICE_DELETE_WIFI_NETWORK = "delete_wifi_network"
 SERVICE_SET_PPPOE_CREDENTIALS = "set_pppoe_credentials"
+# Admin-only actions on the host (src/features/admin/adminHostHandlers.ts in
+# nivuus/mqtt): each was an MQTT button or switch any Home Assistant user could use.
+SERVICE_RESTART_SERVICE = "restart_service"
+SERVICE_CONTROL_VM = "control_vm"
+SERVICE_RELOAD_WIFI = "reload_wifi"
+SERVICE_SET_GUEST_VPN = "set_guest_vpn"
+SERVICE_TEST_UPS_BATTERY = "test_ups_battery"
 
 SERVICES = (
     SERVICE_ADD_FIREWALL_RULE,
@@ -68,6 +81,11 @@ SERVICES = (
     SERVICE_UPDATE_WIFI_NETWORK,
     SERVICE_DELETE_WIFI_NETWORK,
     SERVICE_SET_PPPOE_CREDENTIALS,
+    SERVICE_RESTART_SERVICE,
+    SERVICE_CONTROL_VM,
+    SERVICE_RELOAD_WIFI,
+    SERVICE_SET_GUEST_VPN,
+    SERVICE_TEST_UPS_BATTERY,
 )
 
 ATTR_ZONE = "zone"
@@ -84,6 +102,11 @@ ATTR_PASSWORD = "password"
 ATTR_SECURITY = "security"
 ATTR_BRIDGE = "bridge"
 ATTR_USERNAME = "username"
+ATTR_VM = "vm"
+ATTR_COMMAND = "command"
+ATTR_ENABLED = "enabled"
+
+VM_COMMANDS = ("start", "stop", "restart")
 
 RULE_KINDS = ("service", "port", "forward")
 

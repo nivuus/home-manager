@@ -242,6 +242,48 @@
           "description": "Laissez vide pour garder le mot de passe actuel."
         }
       }
+    },
+    "restart_service": {
+      "name": "Redémarrer un service du serveur",
+      "description": "Redémarre l’un des services système que l’agent surveille. Redémarrer docker, firewalld ou NetworkManager coupe un instant le réseau de la maison, et redémarrer docker redémarre Home Assistant. Réservé aux administrateurs.",
+      "fields": {
+        "service": {
+          "name": "Service",
+          "description": "Le service tel que l’agent le nomme : docker, firewalld, hostapd, libvirtd ou networkmanager."
+        }
+      }
+    },
+    "control_vm": {
+      "name": "Démarrer, éteindre ou redémarrer une machine virtuelle",
+      "description": "Démarre la machine virtuelle, ou lui demande de s’éteindre ou de redémarrer comme le ferait le bouton d’alimentation. Réservé aux administrateurs.",
+      "fields": {
+        "vm": {
+          "name": "Machine virtuelle",
+          "description": "Le nom de la machine tel que les entités de l’agent l’affichent."
+        },
+        "command": {
+          "name": "Commande",
+          "description": "Ce qu’il faut faire de la machine."
+        }
+      }
+    },
+    "reload_wifi": {
+      "name": "Recharger le point d’accès Wi-Fi",
+      "description": "Fait relire sa configuration à hostapd. Tous les clients Wi-Fi se reconnectent. Réservé aux administrateurs."
+    },
+    "set_guest_vpn": {
+      "name": "Basculer le VPN des invités",
+      "description": "Fait passer le réseau des invités par le VPN, ou le fait sortir directement par l’adresse internet du foyer. Réservé aux administrateurs.",
+      "fields": {
+        "enabled": {
+          "name": "Par le VPN",
+          "description": "Activé : les invités sortent par le VPN. Désactivé : ils sortent en direct."
+        }
+      }
+    },
+    "test_ups_battery": {
+      "name": "Tester la batterie de l’onduleur",
+      "description": "Lance le test rapide de la batterie de l’onduleur. Une batterie usée peut couper la charge pendant le test. Réservé aux administrateurs."
     }
   },
   "exceptions": {
@@ -325,6 +367,42 @@
     },
     "failed_other": {
       "message": "L’agent a signalé un échec ({code}) : {detail}"
+    },
+    "failed_unknown_service": {
+      "message": "L’agent ne surveille aucun service nommé {detail}, rien n’a été redémarré."
+    },
+    "failed_restart": {
+      "message": "Le service n’a pas pu être redémarré : {detail}"
+    },
+    "failed_virsh": {
+      "message": "libvirt a refusé la commande : {detail}"
+    },
+    "failed_reload": {
+      "message": "hostapd n’a pas pu recharger sa configuration : {detail}"
+    },
+    "failed_switch_save": {
+      "message": "Le choix du VPN des invités n’a pas pu être enregistré, rien n’a basculé : {detail}"
+    },
+    "failed_switch": {
+      "message": "Le choix du VPN des invités est enregistré, mais le tunnel n’est pas encore dans cet état : {detail}"
+    },
+    "failed_no_credentials": {
+      "message": "L’agent n’a pas d’identifiants NUT : il ne peut pas commander l’onduleur."
+    },
+    "failed_unsupported": {
+      "message": "L’onduleur {detail} ne propose pas de test rapide de la batterie."
+    },
+    "failed_upscmd": {
+      "message": "L’onduleur a refusé le test de la batterie : {detail}"
+    }
+  },
+  "selector": {
+    "vm_command": {
+      "options": {
+        "start": "Démarrer",
+        "stop": "Éteindre",
+        "restart": "Redémarrer"
+      }
     }
   }
 }

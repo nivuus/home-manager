@@ -1,4 +1,4 @@
-"""Admin-only actions that change the server: firewall, Wi-Fi, PPPoE.
+"""Admin-only actions on the server: firewall, Wi-Fi, PPPoE, and the host itself.
 
 Why they exist. The agent also takes these changes as MQTT commands, but Home
 Assistant reaches the broker as ONE client: whatever a Home Assistant user can
@@ -15,6 +15,12 @@ An action answers the agent's structured result when asked for a response. A
 refusal or a failure is raised as a translated error (strings.json, exceptions):
 ServiceValidationError when the request is at fault, HomeAssistantError when
 the host is.
+
+The actions on the host (restart a service, power a VM, reload hostapd,
+switch the guest VPN, test the UPS battery) were MQTT buttons and a switch that
+any Home Assistant user could press; they follow the same path. The update
+entities are not among them: Home Assistant already registers update.install as
+admin-only, so the agent's MQTT update entities keep their native card.
 
 Nothing here logs the call's data: it carries passphrases.
 """
@@ -33,6 +39,8 @@ from .actions import KEY_MISSING_FIELD, AgentFailure, MissingField, build_comman
 from .client import AgentTimeout, CannotConnect, async_send_command
 from .const import (
     ATTR_BRIDGE,
+    ATTR_COMMAND,
+    ATTR_ENABLED,
     ATTR_INTERFACE,
     ATTR_KIND,
     ATTR_NEW_SSID,
@@ -45,6 +53,7 @@ from .const import (
     ATTR_TO_ADDRESS,
     ATTR_TO_PORT,
     ATTR_USERNAME,
+    ATTR_VM,
     ATTR_ZONE,
     CONF_WS_HOST,
     CONF_WS_PORT,
@@ -56,12 +65,18 @@ from .const import (
     ERROR_TIMEOUT,
     RULE_KINDS,
     SERVICE_ADD_FIREWALL_RULE,
+    SERVICE_CONTROL_VM,
     SERVICE_CREATE_WIFI_NETWORK,
     SERVICE_DELETE_WIFI_NETWORK,
+    SERVICE_RELOAD_WIFI,
     SERVICE_REMOVE_FIREWALL_RULE,
+    SERVICE_RESTART_SERVICE,
+    SERVICE_SET_GUEST_VPN,
     SERVICE_SET_INTERFACE_ZONE,
     SERVICE_SET_PPPOE_CREDENTIALS,
+    SERVICE_TEST_UPS_BATTERY,
     SERVICE_UPDATE_WIFI_NETWORK,
+    VM_COMMANDS,
 )
 from .protocol import AgentError, AuthRejected
 
@@ -108,6 +123,15 @@ SCHEMAS: dict[str, probatio.Schema] = {
     SERVICE_SET_PPPOE_CREDENTIALS: probatio.Schema(
         {probatio.Required(ATTR_USERNAME): cv.string, probatio.Optional(ATTR_PASSWORD): cv.string}
     ),
+    # The unit's id as the agent's topics name it (networkmanager); the agent
+    # accepts only the units it watches.
+    SERVICE_RESTART_SERVICE: probatio.Schema({probatio.Required(ATTR_SERVICE): cv.string}),
+    SERVICE_CONTROL_VM: probatio.Schema(
+        {probatio.Required(ATTR_VM): cv.string, probatio.Required(ATTR_COMMAND): probatio.In(VM_COMMANDS)}
+    ),
+    SERVICE_RELOAD_WIFI: probatio.Schema({}),
+    SERVICE_SET_GUEST_VPN: probatio.Schema({probatio.Required(ATTR_ENABLED): cv.boolean}),
+    SERVICE_TEST_UPS_BATTERY: probatio.Schema({}),
 }
 
 

@@ -127,10 +127,28 @@ check("PPPoE credentials",
 check("a PPPoE user name alone keeps the password",
       built(const.SERVICE_SET_PPPOE_CREDENTIALS, {"username": "user@isp.example"})[1],
       {"username": "user@isp.example"})
-check("every action builds a command",
-      sorted(const.SERVICES),
-      sorted(s for s in const.SERVICES
-             if raises(f"{s} needs its data", KeyError, actions.build_command, s, {}) is not None))
+# --- actions on the host: one agent action each, the data copied as it is ----
+check("a service restart names the unit as the agent's topics do",
+      built(const.SERVICE_RESTART_SERVICE, {"service": "networkmanager"}),
+      ("restart_service", {"service": "networkmanager"}, const.SERVICE_TIMEOUT))
+check("a VM command",
+      built(const.SERVICE_CONTROL_VM, {"vm": "Windows-LTSC", "command": "stop"}),
+      ("vm_command", {"vm": "Windows-LTSC", "command": "stop"}, const.VM_TIMEOUT))
+check("a hostapd reload takes nothing",
+      built(const.SERVICE_RELOAD_WIFI, {}), ("wifi_reload", {}, const.WIFI_TIMEOUT))
+check("the guest VPN switch sends a boolean",
+      built(const.SERVICE_SET_GUEST_VPN, {"enabled": False}),
+      ("guest_vpn", {"enabled": False}, const.GUEST_VPN_TIMEOUT))
+check("a UPS battery test takes nothing",
+      built(const.SERVICE_TEST_UPS_BATTERY, {}), ("ups_battery_test", {}, const.UPS_TIMEOUT))
+# The VPN switch waits for NetworkManager (90 s in the agent): the caller must outlast it.
+check("the VPN switch outlasts the agent's activation", const.GUEST_VPN_TIMEOUT > 90, True)
+
+TAKES_NOTHING = (const.SERVICE_RELOAD_WIFI, const.SERVICE_TEST_UPS_BATTERY)
+check("every action that takes data needs it",
+      sorted(s for s in const.SERVICES if s not in TAKES_NOTHING),
+      sorted(s for s in const.SERVICES if s not in TAKES_NOTHING
+             and raises(f"{s} needs its data", KeyError, actions.build_command, s, {}) is not None))
 raises("an unknown action is refused", ValueError, actions.build_command, "reboot", {})
 
 # --- the agent's result ------------------------------------------------------
@@ -160,6 +178,15 @@ check("an invalid field is the caller's fault",
 check("a firewalld failure is the host's",
       failure({"ok": False, "failed": "runtime", "detail": "Error: ALREADY_ENABLED"}),
       ("failed_runtime", {"detail": "Error: ALREADY_ENABLED"}, False))
+check("a unit the agent does not watch is the caller's fault",
+      failure({"ok": False, "failed": "unknown-service", "detail": "sshd"}),
+      ("failed_unknown_service", {"detail": "sshd"}, True))
+check("a refused virsh call is the host's",
+      failure({"ok": False, "failed": "virsh", "detail": "domain is already running"}),
+      ("failed_virsh", {"detail": "domain is already running"}, False))
+check("a tunnel that did not follow the switch is the host's",
+      failure({"ok": False, "failed": "switch", "detail": "no_config"}),
+      ("failed_switch", {"detail": "no_config"}, False))
 check("a code with a dash maps to its key",
       failure({"ok": False, "failed": "unknown-network"}),
       ("failed_unknown_network", {"detail": ""}, True))
@@ -253,7 +280,7 @@ declared = {name: body for name, body in declared.items() if not name.startswith
 check("services.yaml declares every action", sorted(declared), sorted(const.SERVICES))
 for name, body in declared.items():
     check(f"{name}: every declared field is described",
-          sorted(body["fields"]), sorted(described.get(name, {}).get("fields", {})))
+          sorted((body or {}).get("fields", {})), sorted(described.get(name, {}).get("fields", {})))
 icons = json.loads((INTEGRATION / "icons.json").read_text())["services"]
 check("every action has an icon", sorted(icons), sorted(const.SERVICES))
 

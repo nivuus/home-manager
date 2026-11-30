@@ -242,6 +242,48 @@
           "description": "Leave it out to keep the current password."
         }
       }
+    },
+    "restart_service": {
+      "name": "Restart a server service",
+      "description": "Restarts one of the system services the agent watches. Restarting docker, firewalld or NetworkManager cuts the home network for a moment, and restarting docker restarts Home Assistant. Administrators only.",
+      "fields": {
+        "service": {
+          "name": "Service",
+          "description": "The service as the agent names it: docker, firewalld, hostapd, libvirtd or networkmanager."
+        }
+      }
+    },
+    "control_vm": {
+      "name": "Start, shut down or restart a virtual machine",
+      "description": "Starts the virtual machine, or asks it to shut down or restart as the power button would. Administrators only.",
+      "fields": {
+        "vm": {
+          "name": "Virtual machine",
+          "description": "The machine's name as the agent's entities show it."
+        },
+        "command": {
+          "name": "Command",
+          "description": "What to do with the machine."
+        }
+      }
+    },
+    "reload_wifi": {
+      "name": "Reload the Wi-Fi access point",
+      "description": "Has hostapd re-read its configuration. Every Wi-Fi client reconnects. Administrators only."
+    },
+    "set_guest_vpn": {
+      "name": "Switch the guest VPN",
+      "description": "Sends the guest network through the VPN, or straight out through the household's own internet address. Administrators only.",
+      "fields": {
+        "enabled": {
+          "name": "Through the VPN",
+          "description": "On: guests leave through the VPN. Off: they leave directly."
+        }
+      }
+    },
+    "test_ups_battery": {
+      "name": "Test the UPS battery",
+      "description": "Starts the UPS's quick battery test. A worn battery can drop the load during the test. Administrators only."
     }
   },
   "exceptions": {
@@ -325,6 +367,42 @@
     },
     "failed_other": {
       "message": "The agent reported a failure ({code}): {detail}"
+    },
+    "failed_unknown_service": {
+      "message": "The agent does not watch a service named {detail}, nothing was restarted."
+    },
+    "failed_restart": {
+      "message": "The service could not be restarted: {detail}"
+    },
+    "failed_virsh": {
+      "message": "libvirt refused the command: {detail}"
+    },
+    "failed_reload": {
+      "message": "hostapd could not reload its configuration: {detail}"
+    },
+    "failed_switch_save": {
+      "message": "The guest VPN choice could not be saved, nothing was switched: {detail}"
+    },
+    "failed_switch": {
+      "message": "The guest VPN choice is saved, but the tunnel is not in that state yet: {detail}"
+    },
+    "failed_no_credentials": {
+      "message": "The agent has no NUT credentials, so it cannot command the UPS."
+    },
+    "failed_unsupported": {
+      "message": "The UPS {detail} offers no quick battery test."
+    },
+    "failed_upscmd": {
+      "message": "The UPS refused the battery test: {detail}"
+    }
+  },
+  "selector": {
+    "vm_command": {
+      "options": {
+        "start": "Start",
+        "stop": "Shut down",
+        "restart": "Restart"
+      }
     }
   }
 }
