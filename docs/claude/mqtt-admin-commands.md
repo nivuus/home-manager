@@ -133,15 +133,20 @@ Everything else under `system_agent/#`, notably:
   changes nothing.
 
 After the denials, the agent's `text`, `select` and `button` entities of the
-three forms, its host-action buttons and the guest VPN switch still exist in
-Home Assistant and do nothing when used from it: the broker drops the publish
-without an error. Withdrawing them is a decision for the owner (it deletes
-their entity ids and any customisation).
+three forms still exist in Home Assistant and do nothing when used from it:
+the broker drops the publish without an error.
 
-A call made by a user who is not an administrator through a script is refused
-too: the script runs in the caller's context. To let household members start
-the console VM, say, trigger an automation (which runs without a user) from a
-helper they may press.
+The host-action buttons and the guest VPN switch do not stay: the agent
+(nivuus/mqtt #63) stops declaring them and empties their retained discovery
+configs at its next connection, so Home Assistant removes them (owner's
+decision, 2026-11-30). Their entity ids disappear; a card still naming one
+shows "entity not found". The guest VPN choice is read from
+`binary_sensor.<device>_network_guest_vpn_enabled_sensor` instead.
+
+No household delegation (owner's decision, 2026-11-30): VM start and the guest
+VPN stay admin-only. A script run by a non-administrator is refused too (it
+runs in the caller's context), and no helper or automation is to be added to
+get around that.
 
 ## Keep in step
 
