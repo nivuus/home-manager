@@ -37,6 +37,12 @@ CALLS = {
     "delete_wifi_network": ({"ssid": "guests"}, "wifi_delete", {"ssid": "guests"}),
     "set_pppoe_credentials": ({"username": "user@isp.example", "password": SECRET}, "pppoe_credentials",
                               {"username": "user@isp.example", "password": SECRET}),
+    # Actions on the host: each was an MQTT button or switch any user could press.
+    "restart_service": ({"service": "networkmanager"}, "restart_service", {"service": "networkmanager"}),
+    "control_vm": ({"vm": "Windows", "command": "stop"}, "vm_command", {"vm": "Windows", "command": "stop"}),
+    "reload_wifi": ({}, "wifi_reload", {}),
+    "set_guest_vpn": ({"enabled": False}, "guest_vpn", {"enabled": False}),
+    "test_ups_battery": ({}, "ups_battery_test", {}),
 }
 
 
@@ -196,11 +202,39 @@ async def test_an_unreachable_agent_is_reported(hass, entry, agent, hass_admin_u
     ("create_wifi_network", {"ssid": "party"}),                                           # no security
     ("update_wifi_network", {"new_ssid": "visitors"}),                                    # no network named
     ("set_pppoe_credentials", {"password": "x"}),                                         # no user name
+    ("restart_service", {}),                                                              # no unit
+    ("control_vm", {"vm": "Windows", "command": "destroy"}),                              # not a button's command
+    ("control_vm", {"command": "start"}),                                                 # no VM
+    ("set_guest_vpn", {}),                                                                # no choice
+    ("reload_wifi", {"mode": "restart"}),                                                 # takes nothing
 ])
 async def test_a_malformed_call_never_reaches_the_agent(hass, entry, agent, hass_admin_user, service, data) -> None:
     with pytest.raises(probatio.Invalid):
         await call(hass, service, data, hass_admin_user)
     assert agent.connections == 0
+
+
+@pytest.mark.parametrize(("service", "data", "result", "error", "key"), [
+    ("restart_service", {"service": "sshd"}, {"ok": False, "failed": "unknown-service", "detail": "sshd"},
+     ServiceValidationError, "failed_unknown_service"),
+    ("control_vm", {"vm": "Windows", "command": "start"},
+     {"ok": False, "failed": "virsh", "detail": "domain is already running"}, HomeAssistantError, "failed_virsh"),
+    ("set_guest_vpn", {"enabled": True}, {"ok": False, "failed": "switch", "detail": "no_config"},
+     HomeAssistantError, "failed_switch"),
+    ("test_ups_battery", {}, {"ok": False, "failed": "no-credentials"}, HomeAssistantError, "failed_no_credentials"),
+])
+async def test_a_host_action_that_fails_says_why(hass, entry, agent, hass_admin_user, service, data, result, error, key) -> None:
+    agent.result = result
+    with pytest.raises(HomeAssistantError) as raised:
+        await call(hass, service, data, hass_admin_user)
+    assert type(raised.value) is error
+    assert raised.value.translation_key == key
+
+
+async def test_the_guest_vpn_choice_accepts_what_a_toggle_sends(hass, entry, agent, hass_admin_user) -> None:
+    """cv.boolean: an automation may write "off"; the agent always receives a boolean."""
+    await call(hass, "set_guest_vpn", {"enabled": "off"}, hass_admin_user)
+    assert agent.params() == [{"enabled": False}]
 
 
 async def test_a_rule_missing_what_its_kind_needs_is_refused_with_the_field(hass, entry, agent, hass_admin_user) -> None:

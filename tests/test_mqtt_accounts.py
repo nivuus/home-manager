@@ -174,6 +174,14 @@ ADMIN_COMMANDS = (
     "system_agent/nivuus/pppoe_credentials/password_input/set",
     "system_agent/nivuus/pppoe_credentials/command/save_credentials",
     "system_agent/another-host/firewalld_manager/rule/set",
+    # The host actions (adminHostHandlers.ts in nivuus/mqtt): restart a unit,
+    # power a VM, reload hostapd, switch the guest VPN, test the UPS battery.
+    "system_agent/nivuus/systemd_services/docker/restart",
+    "system_agent/nivuus/systemd_services/networkmanager/restart",
+    "system_agent/nivuus/vm_manager/Windows/command",
+    "system_agent/nivuus/hostapd_manager/command/reload_hostapd",
+    "system_agent/nivuus/guest_vpn/switch/set",
+    "system_agent/nivuus/ups_monitor/command/battery_test",
 )
 check("Home Assistant may publish none of the admin-only commands",
       [t for t in ADMIN_COMMANDS if may_publish("home-assistant", t)], [])
@@ -181,10 +189,15 @@ for role in ("system-agent", "operator", "legacy-full-access"):
     check(f"{role} still publishes the admin-only commands",
           [t for t in ADMIN_COMMANDS if not may_publish(role, t)], [])
 # What Home Assistant keeps: everything that is not one of those changes.
+# The update entities stay on MQTT on purpose: Home Assistant itself makes
+# update.install admin-only (tests/ha/test_admin_contract.py), and denying
+# their command topics would break the native update card for administrators.
 for topic in (command,
-              "system_agent/nivuus/systemd_services/docker/restart",
-              "system_agent/nivuus/hostapd_manager/command/reload_hostapd",
+              "system_agent/nivuus/apt_updates/apt/command",
+              "system_agent/nivuus/docker_updates/homeassistant/command",
+              "system_agent/nivuus/docker_updates/tdarr-node/command",
               "system_agent/nivuus/pppoe_credentials/command/test_connection",
+              "system_agent/nivuus/vm_manager/Windows/state",
               "zigbee2mqtt/lamp/set", "homeassistant/status"):
     check(f"Home Assistant still publishes {topic}",
           may_publish("home-assistant", topic), True)

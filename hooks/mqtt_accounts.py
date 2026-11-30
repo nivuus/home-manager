@@ -182,7 +182,11 @@ def _read(topic):
 # particular system_agent/#, whose command topics run as root on the host.
 # The agent's command topics that change the firewall, the Wi-Fi networks or
 # the PPPoE credentials (nivuus/mqtt: FirewallManager, HostapdManager,
-# PppoeCredentials; `+` stands for the agent's device identifier). Home
+# PppoeCredentials), and those that act on the host: service restarts, VM
+# power, hostapd reload, guest VPN, UPS battery test (SystemdServices,
+# VmManager, HostapdManager, GuestVpn, UpsMonitor). `+` stands for the
+# agent's device identifier. The update entities' install commands are not
+# here: Home Assistant already refuses update.install to non-administrators. Home
 # Assistant is ONE broker client for all its users, so the broker cannot tell
 # an administrator from anyone else: its role may not publish there. Home
 # Assistant makes these changes through the admin-only actions of the
@@ -204,6 +208,13 @@ ADMIN_COMMAND_TOPICS = (
     # the credentials form's fields, then its save button
     "system_agent/+/pppoe_credentials/+/set",
     "system_agent/+/pppoe_credentials/command/save_credentials",
+    # the host actions: restart a unit, power a VM, reload hostapd, switch the
+    # guest VPN, test the UPS battery (nivuus_wizard actions since 1.2.0)
+    "system_agent/+/systemd_services/+/restart",
+    "system_agent/+/vm_manager/+/command",
+    "system_agent/+/hostapd_manager/command/reload_hostapd",
+    "system_agent/+/guest_vpn/switch/set",
+    "system_agent/+/ups_monitor/command/battery_test",
 )
 # Above the role's allow on "#" (priority 0): the plugin applies the first
 # matching ACL in decreasing priority.

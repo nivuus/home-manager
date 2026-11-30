@@ -20,6 +20,8 @@ from typing import Any
 
 from .const import (
     ATTR_BRIDGE,
+    ATTR_COMMAND,
+    ATTR_ENABLED,
     ATTR_INTERFACE,
     ATTR_KIND,
     ATTR_NEW_SSID,
@@ -32,16 +34,26 @@ from .const import (
     ATTR_TO_ADDRESS,
     ATTR_TO_PORT,
     ATTR_USERNAME,
+    ATTR_VM,
     ATTR_ZONE,
     FIREWALL_TIMEOUT,
+    GUEST_VPN_TIMEOUT,
     PPPOE_TIMEOUT,
     SERVICE_ADD_FIREWALL_RULE,
+    SERVICE_CONTROL_VM,
     SERVICE_CREATE_WIFI_NETWORK,
     SERVICE_DELETE_WIFI_NETWORK,
+    SERVICE_RELOAD_WIFI,
     SERVICE_REMOVE_FIREWALL_RULE,
+    SERVICE_RESTART_SERVICE,
+    SERVICE_SET_GUEST_VPN,
     SERVICE_SET_INTERFACE_ZONE,
     SERVICE_SET_PPPOE_CREDENTIALS,
+    SERVICE_TEST_UPS_BATTERY,
+    SERVICE_TIMEOUT,
     SERVICE_UPDATE_WIFI_NETWORK,
+    UPS_TIMEOUT,
+    VM_TIMEOUT,
     WIFI_TIMEOUT,
 )
 from .protocol import ProtocolError, command
@@ -60,14 +72,26 @@ RULE_FIELDS: dict[str, tuple[tuple[str, str], ...]] = {
     ),
 }
 
+# The actions on the host, each one agent action whose params are copied from
+# the call's data: (agent action, how long to wait, (service field, agent key)...).
+HOST_ACTIONS: dict[str, tuple[str, float, tuple[tuple[str, str], ...]]] = {
+    SERVICE_RESTART_SERVICE: ("restart_service", SERVICE_TIMEOUT, ((ATTR_SERVICE, "service"),)),
+    SERVICE_CONTROL_VM: ("vm_command", VM_TIMEOUT, ((ATTR_VM, "vm"), (ATTR_COMMAND, "command"))),
+    SERVICE_RELOAD_WIFI: ("wifi_reload", WIFI_TIMEOUT, ()),
+    SERVICE_SET_GUEST_VPN: ("guest_vpn", GUEST_VPN_TIMEOUT, ((ATTR_ENABLED, "enabled"),)),
+    SERVICE_TEST_UPS_BATTERY: ("ups_battery_test", UPS_TIMEOUT, ()),
+}
+
 # The agent's failure codes that the caller can fix by changing the request;
 # every other one is a failure of the host.
 REQUEST_FAILURES = frozenset(
-    {"invalid", "refused", "unknown-network", "exists", "unknown-bridge", "primary", "no-change"}
+    {"invalid", "refused", "unknown-network", "exists", "unknown-bridge", "primary", "no-change", "unknown-service"}
 )
 
 # Every failure code the agent's admin actions answer (firewallRules.ts,
-# firewallChanges.ts, wifiChanges.ts, PppoeCredentials.ts, adminWebSocketHandlers.ts).
+# firewallChanges.ts, wifiChanges.ts, PppoeCredentials.ts, adminWebSocketHandlers.ts,
+# and for the host actions SystemdServices.ts, VmManager.ts, HostapdManager.ts,
+# guestVpnSupervisor.ts, UpsMonitor.ts).
 FAILURES = (
     "invalid",
     "refused",
@@ -83,6 +107,15 @@ FAILURES = (
     "write",
     "apply",
     "save",
+    "unknown-service",
+    "restart",
+    "virsh",
+    "reload",
+    "switch-save",
+    "switch",
+    "no-credentials",
+    "unsupported",
+    "upscmd",
 )
 
 # Why the agent refuses to open a zone or move an interface (localZones.ts).
@@ -178,6 +211,10 @@ def build_command(service: str, data: dict[str, Any]) -> tuple[dict[str, Any], f
         return command("action", FEATURE, "wifi_update", params), WIFI_TIMEOUT
     if service == SERVICE_DELETE_WIFI_NETWORK:
         return command("action", FEATURE, "wifi_delete", {"ssid": data[ATTR_SSID]}), WIFI_TIMEOUT
+    if service in HOST_ACTIONS:
+        action, timeout, fields = HOST_ACTIONS[service]
+        params = {agent_key: data[service_field] for service_field, agent_key in fields}
+        return command("action", FEATURE, action, params), timeout
     if service == SERVICE_SET_PPPOE_CREDENTIALS:
         params = {"username": data[ATTR_USERNAME]} | _optional(data, ((ATTR_PASSWORD, "password"),))
         return command("action", FEATURE, "pppoe_credentials", params), PPPOE_TIMEOUT

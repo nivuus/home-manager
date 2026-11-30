@@ -1,7 +1,9 @@
 # Admin-only server changes: who may ask the agent what
 
 The mqtt system agent (nivuus/mqtt) changes the firewall, the Wi-Fi networks
-and the PPPoE credentials as root. It takes those changes on two channels:
+and the PPPoE credentials as root, and acts on the host: restarts the units it
+watches, powers the VMs, reloads hostapd, switches the guest VPN, tests the UPS
+battery. It takes those requests on two channels:
 
 | Channel | Who can use it | Who is checked |
 |---|---|---|
@@ -18,7 +20,9 @@ the operator's still may. Both channels run the same code in the agent.
 
 `nivuus_wizard.add_firewall_rule`, `remove_firewall_rule`,
 `set_interface_zone`, `create_wifi_network`, `update_wifi_network`,
-`delete_wifi_network`, `set_pppoe_credentials`. Registered with
+`delete_wifi_network`, `set_pppoe_credentials`, and since 1.2.0 the host
+actions `restart_service`, `control_vm`, `reload_wifi`, `set_guest_vpn`,
+`test_ups_battery`. Registered with
 `async_register_admin_service`: a call made by a user who is not an
 administrator is refused by Home Assistant before the agent is contacted; a
 call without user (an automation) is allowed, since only administrators edit
@@ -64,7 +68,15 @@ mqctl addRoleACL home-assistant publishClientSend 'system_agent/+/hostapd_manage
 mqctl addRoleACL home-assistant publishClientSend 'system_agent/+/pppoe_credentials/+/set' deny 10
 mqctl addRoleACL home-assistant publishClientSend 'system_agent/+/pppoe_credentials/command/save_credentials' deny 10
 
-# 2. Read it back: seven "deny ... (priority: 10)" lines above "allow : #".
+# 1b. Since nivuus_wizard 1.2.0: the host actions. On a broker that already
+#     has the seven lines above, run only these five.
+mqctl addRoleACL home-assistant publishClientSend 'system_agent/+/systemd_services/+/restart' deny 10
+mqctl addRoleACL home-assistant publishClientSend 'system_agent/+/vm_manager/+/command' deny 10
+mqctl addRoleACL home-assistant publishClientSend 'system_agent/+/hostapd_manager/command/reload_hostapd' deny 10
+mqctl addRoleACL home-assistant publishClientSend 'system_agent/+/guest_vpn/switch/set' deny 10
+mqctl addRoleACL home-assistant publishClientSend 'system_agent/+/ups_monitor/command/battery_test' deny 10
+
+# 2. Read it back: twelve "deny ... (priority: 10)" lines above "allow : #".
 #    mosquitto_ctrl exits 0 on some failures ("Invalid ACL topic"): read its output.
 mqctl getRole home-assistant
 ```
@@ -81,23 +93,55 @@ mqctl removeRoleACL home-assistant publishClientSend 'system_agent/+/pppoe_crede
 mqctl removeRoleACL home-assistant publishClientSend 'system_agent/+/pppoe_credentials/command/save_credentials'
 ```
 
+Rollback of step 1b alone (the host actions), leaving the seven above in place:
+
+```bash
+mqctl removeRoleACL home-assistant publishClientSend 'system_agent/+/systemd_services/+/restart'
+mqctl removeRoleACL home-assistant publishClientSend 'system_agent/+/vm_manager/+/command'
+mqctl removeRoleACL home-assistant publishClientSend 'system_agent/+/hostapd_manager/command/reload_hostapd'
+mqctl removeRoleACL home-assistant publishClientSend 'system_agent/+/guest_vpn/switch/set'
+mqctl removeRoleACL home-assistant publishClientSend 'system_agent/+/ups_monitor/command/battery_test'
+```
+
 Both sequences were run against Mosquitto 2.1.2 in an offline throwaway
 container on 2026-11-16: after step 1 the eight sample commands published as
 `homeassistant` were dropped while service restarts, the hostapd reload, the
 PPPoE status check and zigbee2mqtt commands were still delivered; after the
 rollback all were delivered again.
 
+Step 1b and its rollback were run on 2026-11-30 against Mosquitto 2.1.2 in an
+offline throwaway container, on an accounts file made by the previous hook
+(seven denials): before, the six host-action commands published as
+`homeassistant` were delivered; after, `getRole` showed twelve denials and
+they were dropped while the APT and Docker install commands and the PPPoE
+status check were still delivered; after the rollback, seven denials and all
+delivered again.
+
 ## What the denials leave to Home Assistant
 
-Everything else under `system_agent/#`, including the buttons and switches the
-agent declares through MQTT discovery (service restarts, virtual machines, APT
-and Docker updates, the guest VPN switch, the hostapd reload). Those act on the
-host too, and any Home Assistant user can press them. Closing them the same way
-means one admin action each in this integration and one more denial here.
+Everything else under `system_agent/#`, notably:
+
+- **the APT and Docker `update` entities** (`apt_updates/apt/command`,
+  `docker_updates/<service>/command`), on purpose. Home Assistant registers
+  `update.install` and `update.skip` as admin-only, and `mqtt.publish` as
+  well: a user who is not an administrator cannot make Home Assistant publish
+  an install command. Denying the topics would break the native update card
+  for administrators and close nothing. `tests/ha/test_admin_contract.py`
+  pins that behaviour of Home Assistant, so an upgrade that relaxes it fails
+  the suite.
+- the PPPoE status check (`pppoe_credentials/command/test_connection`), which
+  changes nothing.
 
 After the denials, the agent's `text`, `select` and `button` entities of the
-three forms still exist in Home Assistant and do nothing when used from it: the
-broker drops the publish without an error.
+three forms, its host-action buttons and the guest VPN switch still exist in
+Home Assistant and do nothing when used from it: the broker drops the publish
+without an error. Withdrawing them is a decision for the owner (it deletes
+their entity ids and any customisation).
+
+A call made by a user who is not an administrator through a script is refused
+too: the script runs in the caller's context. To let household members start
+the console VM, say, trigger an automation (which runs without a user) from a
+helper they may press.
 
 ## Keep in step
 

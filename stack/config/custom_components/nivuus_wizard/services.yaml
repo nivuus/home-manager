@@ -128,3 +128,49 @@ set_pppoe_credentials:
       selector:
         text:
           type: password
+
+# Actions on the host. Names are those of the agent's topics and entities.
+restart_service:
+  fields:
+    service:
+      required: true
+      example: networkmanager
+      selector:
+        select:
+          custom_value: true
+          options:
+            - docker
+            - firewalld
+            - hostapd
+            - libvirtd
+            - networkmanager
+
+control_vm:
+  fields:
+    vm:
+      required: true
+      example: Windows
+      selector:
+        text:
+    command:
+      required: true
+      example: start
+      selector:
+        select:
+          translation_key: vm_command
+          options:
+            - start
+            - stop
+            - restart
+
+reload_wifi:
+
+set_guest_vpn:
+  fields:
+    enabled:
+      required: true
+      example: true
+      selector:
+        boolean:
+
+test_ups_battery:
