@@ -349,6 +349,23 @@ with tempfile.TemporaryDirectory() as root, \
     check("rien n'est ecrit a travers le lien",
           sorted(p.name for p in pathlib.Path(elsewhere).iterdir()), [])
 
+# --- a link planted at the frontend token stops the phase before any write --
+# zigbee2mqtt/ is a data directory a container writes to: a link there would
+# have root write the token into a file of the link owner's choosing.
+with tempfile.TemporaryDirectory() as root, \
+        tempfile.TemporaryDirectory() as elsewhere:
+    dest = pathlib.Path(root) / DEST_REL
+    (dest / "zigbee2mqtt").mkdir(parents=True)
+    target = pathlib.Path(elsewhere) / "target"
+    (dest / "zigbee2mqtt" / "secret.yaml").symlink_to(target)
+
+    proc = run(root)
+    check("a link at zigbee2mqtt/secret.yaml fails the phase",
+          proc.returncode, 1)
+    check("nothing is written through the token link", target.exists(), False)
+    check("the refusal comes before the first write",
+          (dest / ".env").exists(), False)
+
 # --- reponses invalides --------------------------------------------------
 with tempfile.TemporaryDirectory() as root:
     # Valider AVANT de deposer le premier octet : un appelant et le package en

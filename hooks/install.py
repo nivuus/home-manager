@@ -239,17 +239,18 @@ def copy_stack(dest):
 def ensure_z2m_secret(dest):
     """Create zigbee2mqtt/secret.yaml with a random frontend token, once.
 
-    O_EXCL makes "create only if absent" a single atomic step: an existing
-    file, whatever it holds, is left exactly as it is.
+    Through safe_files like the broker credentials next to it: O_EXCL makes
+    "create only if absent" a single step, O_NOFOLLOW refuses a planted
+    link, and the mode is exactly 0600 whatever the umask. An existing file,
+    whatever it holds, is left exactly as it is. Returns the report lines.
     """
     path = os.path.join(dest, Z2M_SECRET)
-    try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        return False
-    with os.fdopen(fd, "w") as fh:
-        fh.write(f"auth_token: {secrets.token_hex(32)}\n")
-    return True
+    if os.path.lexists(path):
+        return []
+    safe_files.require_plain_dir(os.path.dirname(path))
+    safe_files.create_exclusive(
+        path, f"auth_token: {secrets.token_hex(32)}\n", 0o600)
+    return [f"{Z2M_SECRET} created: zigbee2mqtt frontend token"]
 
 
 def render_file(path, values):
@@ -376,6 +377,7 @@ def main():
     try:
         broker_plan = mqtt_accounts.plan(dest, broker_template, existing_env)
         mqtt_clients.require_safe_targets(root, dest)
+        safe_files.require_regular_or_absent(os.path.join(dest, Z2M_SECRET))
     except ValueError as exc:
         print(f"home-manager install: {exc}", file=sys.stderr)
         return 1
@@ -420,7 +422,13 @@ def main():
         if line.startswith("WARNING"):
             print(f"home-manager install: {line}", file=sys.stderr)
 
-    ensure_z2m_secret(dest)
+    try:
+        for line in ensure_z2m_secret(dest):
+            emit({"event": "progress", "pct": 60, "msg": line})
+    except (OSError, ValueError) as exc:
+        print(f"home-manager install: zigbee2mqtt frontend token: {exc}",
+              file=sys.stderr)
+        return 1
 
     emit({"event": "progress", "pct": 65, "msg": "Rendu de la configuration"})
     rendered = render_env(values)
