@@ -10,15 +10,36 @@
 PACKAGE_DIR := $(CURDIR)
 PYTHON ?= python3
 
-.PHONY: test help
+.PHONY: test test-ha test-broker help
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*' $(MAKEFILE_LIST) | sed 's/:.*//' | sort
 
 test:
 	@for t in test_manifest_contract test_compose_portable \
-	          test_install_hook test_activate_hook test_wizard_answers \
-	          test_personas_payloads; do \
+	          test_install_hook test_install_rendering test_activate_hook \
+	          test_wizard_answers test_personas_payloads test_vpn_payloads \
+	          test_wizard_actions \
+	          test_mqtt_accounts test_mqtt_clients \
+	          test_mqtt_migration_safety; do \
 	    echo "--- $$t"; \
 	    $(PYTHON) $(PACKAGE_DIR)/tests/$$t.py || exit 1; \
 	done
+
+# The nivuus_wizard actions inside Home Assistant (admin check, schemas,
+# transport, config flow), against a stand-in agent. Needs Home Assistant and
+# its test helpers (pytest-homeassistant), which the host does not have: run
+# it in a container holding both, as a non-root user, without network, e.g.
+#   docker run --rm --user 1000:1000 --network none -e PYTHONDONTWRITEBYTECODE=1 \
+#     -v "$$PWD:/w:ro" -w /w --entrypoint make <image> test-ha PYTHON=python
+# -p no:respx: respx imports httpx before Home Assistant aliases it, and
+# Home Assistant then refuses to start.
+test-ha:
+	cd $(PACKAGE_DIR)/tests/ha && $(PYTHON) -m pytest -q -p no:cacheprovider -p no:respx .
+
+# Real-broker proof of the MQTT accounts migration (docker + root). Throwaway
+# containers with --network none; see tests/broker_dynsec_container.py.
+# DYNSEC_TEST_DIR must be a directory the docker daemon sees (not a sandboxed
+# /tmp).
+test-broker:
+	$(PYTHON) $(PACKAGE_DIR)/tests/broker_dynsec_container.py

@@ -84,7 +84,12 @@ services:
 
   mosquitto:
     container_name: mosquitto
-    image: eclipse-mosquitto:latest
+    # Pinned, tag AND digest: mosquitto/mosquitto.conf needs >= 2.1
+    # (plugin_load, plugin_use, listener_allow_anonymous), and the accounts
+    # migration was proven against this exact image
+    # (tests/broker_dynsec_container.py reads it from here). Bump both
+    # together, then re-run `make test-broker`.
+    image: eclipse-mosquitto:2.1.2-alpine@sha256:75d6662dee52c947dc9dd9c29f1d8d7ffef78ddaf38001caa09755681e8bbc98
     restart: always
     volumes:
       - ./mosquitto:/mosquitto/data
@@ -119,7 +124,10 @@ services:
       # alors le TX vers la radio — la reception fonctionne, les commandes ne
       # parviennent jamais.
       OTBR_RCP_ADDITIONAL_ARGS: ""
-      OTBR_REST_LISTEN_ADDRESS: "0.0.0.0"
+      # Unauthenticated REST API, bound to the IPv4 loopback: Home Assistant
+      # (same host network) is its only client. otbr-agent takes one address;
+      # a client resolving localhost to ::1 first falls back to 127.0.0.1.
+      OTBR_REST_LISTEN_ADDRESS: "127.0.0.1"
       OTBR_REST_LISTEN_PORT: "8082"
       OTBR_BACKBONE_IF: "${BACKBONE_IF}"
     volumes:
@@ -165,7 +173,12 @@ services:
       STORAGE_PATH: /data
     volumes:
       - ./matter_js:/data
-    command: ["--storage-path", "/data", "--primary-interface", "${BACKBONE_IF}"]
+    # Unauthenticated WebSocket API, bound to both loopbacks: Home Assistant
+    # (same host network) is its only client, whichever family localhost
+    # resolves to. Given on the command line, not as LISTEN_ADDRESS: the image's
+    # health check then probes localhost, which both listeners answer.
+    command: ["--storage-path", "/data", "--primary-interface", "${BACKBONE_IF}",
+              "--listen-address", "127.0.0.1", "--listen-address", "::1"]
 
   # Music Assistant. Il appartient a ce package pour la meme raison que
   # mosquitto : c'est un service dont Home Assistant depend, et le laisser au

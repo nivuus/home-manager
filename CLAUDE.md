@@ -53,9 +53,43 @@
   (`&uart-flow-control`) bloque la transmission vers l'EFR32 du SLZB, dont le
   contrôle de flux matériel est désactivé : la réception fonctionne, les
   commandes ne parviennent jamais.
-- **`per_listener_settings true`** dans `mosquitto.conf` : sans cette
-  directive, l'`allow_anonymous` du listener 8883 (requis par les ampoules
-  Meross) deviendrait global et ouvrirait aussi 1883 et 1884.
+- **MQTT: one account per client, Dynamic Security** (since 2026-11-09).
+  1883/1884/8884 use `plugin_use dynsec`; 8883 (Meross, anonymous) uses the
+  acl-file plugin and `listener_allow_anonymous true`, nothing else does.
+  `per_listener_settings` is gone (deprecated in 2.1): do not bring it back.
+  `dynamic-security.json` belongs to the broker once created, and
+  `mosquitto.conf` is only rewritten when it matches `LEGACY_CONFS`. Order
+  the hook guarantees: admin secret in `.env`, then a complete accounts
+  file, then the Dynamic Security conf; writes in `mosquitto/` (uid 1883's)
+  go through `hooks/safe_files.py`. The image is pinned >= 2.1 by digest.
+  Rules,
+  files and tests: [`docs/claude/mqtt-accounts.md`](docs/claude/mqtt-accounts.md);
+  design and operator steps:
+  `docs/superpowers/specs/2026-11-09-mqtt-per-client-accounts-design.md`.
+- **A `RENDERED` template is never copied.** `hooks/install.py` renders it in
+  memory and puts the finished file in place by a rename, only when absent:
+  copied first and rendered after, an interrupted install left
+  `tcp://@SLZB_HOST@:@ZIGBEE_PORT@` in a file every later run preserved. A
+  file still holding those placeholders stops the phase with the remedy; it
+  is never rewritten.
+- **A fresh install has no shared MQTT account.** `hooks/mqtt_clients.py`
+  names the clients that get their own account and role (`homeassistant`,
+  `zigbee2mqtt`, `mqtt-system-agent`) and where each password is handed over
+  (`zigbee2mqtt/mqtt-credentials.yaml`, `/etc/mqtt-system-agent.env`). Do
+  not bring back a wizard password or a `legacy-full-access` client: a shared
+  account can publish the agent's root command topics.
+- **Home Assistant's broker role may not publish the agent's admin-only
+  command topics** (firewall, Wi-Fi networks, PPPoE credentials:
+  `ADMIN_COMMAND_TOPICS` in `hooks/mqtt_accounts.py`). Home Assistant is one
+  broker client for all its users, so those changes go through the admin-only
+  actions of `nivuus_wizard`, over the agent's token WebSocket. Do not widen
+  the role back to a bare `#`. Actions, tests, and the `mosquitto_ctrl`
+  commands for an install whose accounts file exists:
+  [`docs/claude/mqtt-admin-commands.md`](docs/claude/mqtt-admin-commands.md).
+- **`nivuus_wizard` is versioned here** (it lived only on the reference host
+  until 2026-11-16) and is an `OWNED_TREES` entry like `nivuus_vpn`: an update
+  replaces the directory whole. Its config entry keeps the keys `ws_host`,
+  `ws_port`, `ws_token`, so an entry created before still loads.
 - **Le watchdog OTBR reste dehors**, désactivé en production le 2026-05-04 :
   213 redémarrages de passerelle par semaine pour zéro récupération.
 
@@ -131,6 +165,33 @@ retrait du bloc `rest_command: ha_ai_feedback` de `config/configuration.yaml`
 et les URLs de production (dans `.storage`, jamais dans le dépôt) ont eu lieu
 **en place, sans commit**. Cette section est la seule trace qu'ils ont changé
 le 2026-09-06.
+
+## nivuus_vpn : le formulaire d'envoi du VPN invités
+
+Deuxième intégration versionnée ici (`stack/config/custom_components/nivuus_vpn/`,
+dans `OWNED_TREES` comme `personas_home`). Le VPN invités tourne dans l'agent
+système (`nivuus/mqtt`, feature `vpn`) ; son interrupteur et son état arrivent
+par la découverte MQTT. MQTT ne transporte ni fichier ni secret hors des états
+d'entité : cette intégration n'existe que pour envoyer le `.ovpn`, le CA
+facultatif, l'identifiant et le mot de passe à l'agent.
+
+- **Canal** : WebSocket de l'agent, `ws://127.0.0.1:8766` (HA est en
+  `network_mode: host`, l'agent n'écoute que sur la boucle locale). Jeton =
+  `NIVUUS_WS_TOKEN` de `/etc/mqtt-system-agent.env`, collé dans le flux de
+  configuration, seule donnée gardée dans l'entrée avec l'hôte et le port.
+- **Le flux d'options renvoie des options VIDES** : ni le mot de passe ni le
+  profil n'atteignent `.storage`. Les octets lus restent en mémoire du flux
+  jusqu'à sa fin, parce que `file_upload` supprime un fichier dès sa lecture :
+  sans cela, une erreur de mot de passe obligeait à rechoisir les fichiers.
+- **Profil transmis à l'octet près** (UTF-8 strict, ni BOM retiré ni fin de
+  ligne convertie) : l'agent valide et normalise, pas HA. Un fichier non UTF-8
+  est refusé sur son champ.
+- **Import réussi ≠ tunnel monté** : un état `error` après l'import s'affiche
+  en erreur de formulaire avec le `lastError` de l'agent, jamais en succès.
+- **HA 2026.11 valide avec `probatio`**, pas voluptuous : `homeassistant/__init__.py`
+  aliase `voluptuous` vers probatio, mais le cœur et cette intégration
+  l'importent directement. Contrat du protocole dans `payloads.py`, testé par
+  `tests/test_vpn_payloads.py` sans HA.
 
 ## Dette : la génération 1 des tablettes murales
 

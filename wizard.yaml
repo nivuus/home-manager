@@ -63,9 +63,6 @@
   label: "Fuseau horaire"
   default: "Europe/Paris"
 
-# Sans defaut, deliberement : un mot de passe par defaut partage par toutes
-# les installations est pire que pas de mot de passe. Vide, hooks/install.py
-# n'ecrit aucun compte et le broker garde ceux qu'il a deja.
-- key: mqtt_password
-  type: secret
-  label: "Mot de passe du compte MQTT « mqtt » (vide = ne pas modifier)"
+# No broker password is asked: a fresh install has no shared MQTT account.
+# hooks/mqtt_accounts.py draws one password per client and hands each to its
+# client (hooks/mqtt_clients.py).

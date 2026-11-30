@@ -1,0 +1,16 @@
+{
+  "services": {
+    "add_firewall_rule": { "service": "mdi:shield-plus-outline" },
+    "remove_firewall_rule": { "service": "mdi:shield-remove-outline" },
+    "set_interface_zone": { "service": "mdi:ethernet" },
+    "create_wifi_network": { "service": "mdi:wifi-plus" },
+    "update_wifi_network": { "service": "mdi:wifi-cog" },
+    "delete_wifi_network": { "service": "mdi:wifi-remove" },
+    "set_pppoe_credentials": { "service": "mdi:account-key" },
+    "restart_service": { "service": "mdi:restart" },
+    "control_vm": { "service": "mdi:monitor" },
+    "reload_wifi": { "service": "mdi:wifi-sync" },
+    "set_guest_vpn": { "service": "mdi:shield-lock-outline" },
+    "test_ups_battery": { "service": "mdi:battery-sync" }
+  }
+}

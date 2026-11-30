@@ -1,0 +1,408 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Nivuus server",
+        "description": "Connect to the Nivuus system agent, which applies the changes on the server.",
+        "data": {
+          "ws_host": "Agent host",
+          "ws_port": "Agent port",
+          "ws_token": "Agent token"
+        },
+        "data_description": {
+          "ws_host": "The agent listens on this machine only: keep 127.0.0.1.",
+          "ws_port": "The agent's WebSocket port.",
+          "ws_token": "NIVUUS_WS_TOKEN from /etc/mqtt-system-agent.env on the server."
+        }
+      },
+      "reconfigure": {
+        "title": "Connection to the agent",
+        "description": "Change how Home Assistant reaches the agent.",
+        "data": {
+          "ws_host": "Agent host",
+          "ws_port": "Agent port",
+          "ws_token": "Agent token"
+        },
+        "data_description": {
+          "ws_host": "The agent listens on this machine only: keep 127.0.0.1.",
+          "ws_port": "The agent's WebSocket port.",
+          "ws_token": "NIVUUS_WS_TOKEN from /etc/mqtt-system-agent.env on the server."
+        }
+      },
+      "network": {
+        "title": "What to set up",
+        "description": "The server has {interfaces} network interfaces. Tick what you want to skip.",
+        "data": {
+          "skip_wifi": "Skip Wi-Fi",
+          "skip_pppoe": "Skip PPPoE",
+          "skip_firewall": "Skip the firewall",
+          "skip_vm": "Skip virtual machines"
+        }
+      },
+      "wifi": {
+        "title": "Wi-Fi network",
+        "description": "Add a Wi-Fi network; {existing_count} exist already. Leave the name empty to add none.",
+        "data": {
+          "wifi_ssid": "Network name (SSID)",
+          "wifi_password": "Passphrase",
+          "wifi_security": "Security",
+          "wifi_band": "Band"
+        }
+      },
+      "pppoe": {
+        "title": "PPPoE credentials",
+        "description": "The PPPoE user name and password of your Internet provider. Leave both empty to change nothing.",
+        "data": {
+          "pppoe_username": "User name",
+          "pppoe_password": "Password"
+        }
+      },
+      "firewall": {
+        "title": "Firewall",
+        "description": "Open TCP ports in a zone that only faces local networks. Separate the ports with commas.",
+        "data": {
+          "firewall_zone": "Zone",
+          "firewall_ports": "Ports to open"
+        }
+      },
+      "vm": {
+        "title": "Virtual machines",
+        "description": "The server has {vm_count} virtual machines. Choose the ones to start now.",
+        "data": {
+          "vm_autostart": "Machines to start"
+        }
+      },
+      "summary": {
+        "title": "Summary",
+        "description": "Wi-Fi: {wifi_configured}\nPPPoE: {pppoe_configured}\nFirewall: {firewall_configured}\nVirtual machines: {vm_configured}\n\nSubmit to finish."
+      }
+    },
+    "error": {
+      "cannot_connect": "The agent cannot be reached at this address.",
+      "invalid_auth": "The agent refused this token.",
+      "timeout": "The agent did not answer in time.",
+      "agent_error": "The agent refused the request: {reason}",
+      "wifi_error": "The Wi-Fi network was not added: {reason}",
+      "pppoe_error": "The PPPoE credentials were not saved: {reason}",
+      "firewall_error": "Port {port} was not opened: {reason}"
+    },
+    "abort": {
+      "already_configured": "The agent is already configured.",
+      "single_instance_allowed": "The agent is already configured.",
+      "reconfigure_successful": "The connection to the agent was updated."
+    }
+  },
+  "services": {
+    "add_firewall_rule": {
+      "name": "Add a firewall rule",
+      "description": "Opens a service, a port or a port forward in a zone that only faces local networks, permanently and at once, without reloading firewalld. Administrators only.",
+      "fields": {
+        "zone": {
+          "name": "Zone",
+          "description": "The firewalld zone."
+        },
+        "kind": {
+          "name": "Kind",
+          "description": "What the rule names: a firewalld service, a port, or a port forward."
+        },
+        "service": {
+          "name": "Service",
+          "description": "The firewalld service name, for a service rule."
+        },
+        "port": {
+          "name": "Port",
+          "description": "A port or a range such as 8000-8100, for a port or a forward."
+        },
+        "protocol": {
+          "name": "Protocol",
+          "description": "The transport protocol, for a port or a forward."
+        },
+        "to_address": {
+          "name": "Destination address",
+          "description": "The IPv4 address a forward sends to."
+        },
+        "to_port": {
+          "name": "Destination port",
+          "description": "The port a forward sends to."
+        }
+      }
+    },
+    "remove_firewall_rule": {
+      "name": "Remove a firewall rule",
+      "description": "Closes a service, a port or a port forward in a zone, permanently and at once, without reloading firewalld. Administrators only.",
+      "fields": {
+        "zone": {
+          "name": "Zone",
+          "description": "The firewalld zone."
+        },
+        "kind": {
+          "name": "Kind",
+          "description": "What the rule names: a firewalld service, a port, or a port forward."
+        },
+        "service": {
+          "name": "Service",
+          "description": "The firewalld service name, for a service rule."
+        },
+        "port": {
+          "name": "Port",
+          "description": "A port or a range such as 8000-8100, for a port or a forward."
+        },
+        "protocol": {
+          "name": "Protocol",
+          "description": "The transport protocol, for a port or a forward."
+        },
+        "to_address": {
+          "name": "Destination address",
+          "description": "The IPv4 address a forward sends to."
+        },
+        "to_port": {
+          "name": "Destination port",
+          "description": "The port a forward sends to."
+        }
+      }
+    },
+    "set_interface_zone": {
+      "name": "Move an interface to a zone",
+      "description": "Moves a local interface to another zone that only faces local networks. An Internet or VPN uplink never moves. Administrators only.",
+      "fields": {
+        "interface": {
+          "name": "Interface",
+          "description": "The interface to move."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "The zone it joins."
+        }
+      }
+    },
+    "create_wifi_network": {
+      "name": "Create a Wi-Fi network",
+      "description": "Adds a network on every radio. The access point restarts: every device loses Wi-Fi for about fifteen seconds. Administrators only.",
+      "fields": {
+        "ssid": {
+          "name": "Network name",
+          "description": "The name (SSID) of the new network, 32 bytes at most."
+        },
+        "password": {
+          "name": "Passphrase",
+          "description": "Not needed for an open network."
+        },
+        "security": {
+          "name": "Security",
+          "description": "WPA2-PSK, WPA3-SAE, WPA2/WPA3-Mixed or Open."
+        },
+        "bridge": {
+          "name": "Bridge",
+          "description": "The local network the new one joins. Left out: the bridge no main network uses."
+        }
+      }
+    },
+    "update_wifi_network": {
+      "name": "Change a Wi-Fi network",
+      "description": "Renames a network, changes its passphrase or its security. Every device of the access point reconnects. Administrators only.",
+      "fields": {
+        "ssid": {
+          "name": "Network name",
+          "description": "The network's current name (SSID)."
+        },
+        "new_ssid": {
+          "name": "New name",
+          "description": "Leave it out to keep the name."
+        },
+        "password": {
+          "name": "Passphrase",
+          "description": "Leave it out to keep the current passphrase."
+        },
+        "security": {
+          "name": "Security",
+          "description": "Leave it out to keep the current security."
+        }
+      }
+    },
+    "delete_wifi_network": {
+      "name": "Delete a Wi-Fi network",
+      "description": "Removes a network that is not a radio's main one. The access point restarts. Administrators only.",
+      "fields": {
+        "ssid": {
+          "name": "Network name",
+          "description": "The network's current name (SSID)."
+        }
+      }
+    },
+    "set_pppoe_credentials": {
+      "name": "Set the PPPoE credentials",
+      "description": "Saves the Internet provider's PPPoE user name and password. An active connection is re-established; an inactive one stays down. Administrators only.",
+      "fields": {
+        "username": {
+          "name": "User name",
+          "description": "The PPPoE user name."
+        },
+        "password": {
+          "name": "Password",
+          "description": "Leave it out to keep the current password."
+        }
+      }
+    },
+    "restart_service": {
+      "name": "Restart a server service",
+      "description": "Restarts one of the system services the agent watches. Restarting docker, firewalld or NetworkManager cuts the home network for a moment, and restarting docker restarts Home Assistant. Administrators only.",
+      "fields": {
+        "service": {
+          "name": "Service",
+          "description": "The service as the agent names it: docker, firewalld, hostapd, libvirtd or networkmanager."
+        }
+      }
+    },
+    "control_vm": {
+      "name": "Start, shut down or restart a virtual machine",
+      "description": "Starts the virtual machine, or asks it to shut down or restart as the power button would. Administrators only.",
+      "fields": {
+        "vm": {
+          "name": "Virtual machine",
+          "description": "The machine's name as the agent's entities show it."
+        },
+        "command": {
+          "name": "Command",
+          "description": "What to do with the machine."
+        }
+      }
+    },
+    "reload_wifi": {
+      "name": "Reload the Wi-Fi access point",
+      "description": "Has hostapd re-read its configuration. Every Wi-Fi client reconnects. Administrators only."
+    },
+    "set_guest_vpn": {
+      "name": "Switch the guest VPN",
+      "description": "Sends the guest network through the VPN, or straight out through the household's own internet address. Administrators only.",
+      "fields": {
+        "enabled": {
+          "name": "Through the VPN",
+          "description": "On: guests leave through the VPN. Off: they leave directly."
+        }
+      }
+    },
+    "test_ups_battery": {
+      "name": "Test the UPS battery",
+      "description": "Starts the UPS's quick battery test. A worn battery can drop the load during the test. Administrators only."
+    }
+  },
+  "exceptions": {
+    "not_configured": {
+      "message": "The Nivuus server integration is not set up: add it first, with the agent's token."
+    },
+    "missing_field": {
+      "message": "This kind of rule needs the field {field}."
+    },
+    "cannot_connect": {
+      "message": "The agent cannot be reached. Check the integration's address."
+    },
+    "invalid_auth": {
+      "message": "The agent refused the stored token. Reconfigure the integration with the current token."
+    },
+    "timeout": {
+      "message": "The agent did not answer in time. The change may still be in progress: check the server page before trying again."
+    },
+    "agent_error": {
+      "message": "The agent could not run the request: {reason}"
+    },
+    "refused_zone_inactive": {
+      "message": "Refused, nothing was changed: no interface is bound to this zone."
+    },
+    "refused_interface_unknown": {
+      "message": "Refused, nothing was changed: interface {interface} is bound to the zone but does not exist."
+    },
+    "refused_interface_uplink": {
+      "message": "Refused, nothing was changed: interface {interface} carries a default route: it faces the Internet or a VPN."
+    },
+    "refused_interface_public": {
+      "message": "Refused, nothing was changed: interface {interface} has an address outside the local ranges."
+    },
+    "refused_interface_unaddressed": {
+      "message": "Refused, nothing was changed: interface {interface} has no IPv4 address, so it cannot be proven local."
+    },
+    "refused_network_unreadable": {
+      "message": "Refused, nothing was changed: the server's interfaces, routes or zones could not be read."
+    },
+    "refused_other": {
+      "message": "Refused, nothing was changed ({reason}, {interface})."
+    },
+    "failed_invalid": {
+      "message": "The agent refused the request, nothing was changed: {detail} is not valid."
+    },
+    "failed_permanent": {
+      "message": "firewalld refused the change, nothing was changed: {detail}"
+    },
+    "failed_runtime": {
+      "message": "The change is saved but not active yet, firewalld refused to apply it now: {detail}"
+    },
+    "failed_unavailable": {
+      "message": "The agent does not run the feature this action needs ({detail})."
+    },
+    "failed_unknown_network": {
+      "message": "There is no Wi-Fi network with this name."
+    },
+    "failed_exists": {
+      "message": "A Wi-Fi network with this name already exists."
+    },
+    "failed_unknown_bridge": {
+      "message": "No access point is configured for the network {detail}."
+    },
+    "failed_no_config": {
+      "message": "The agent has no hostapd file configured."
+    },
+    "failed_primary": {
+      "message": "This is a radio's main network: it cannot be deleted. Rename it instead."
+    },
+    "failed_no_change": {
+      "message": "Nothing to change."
+    },
+    "failed_write": {
+      "message": "The Wi-Fi configuration could not be written, nothing was changed: {detail}"
+    },
+    "failed_apply": {
+      "message": "The change is saved, but the access point did not take it: {detail}"
+    },
+    "failed_save": {
+      "message": "The PPPoE credentials could not be applied: {detail}"
+    },
+    "failed_other": {
+      "message": "The agent reported a failure ({code}): {detail}"
+    },
+    "failed_unknown_service": {
+      "message": "The agent does not watch a service named {detail}, nothing was restarted."
+    },
+    "failed_restart": {
+      "message": "The service could not be restarted: {detail}"
+    },
+    "failed_virsh": {
+      "message": "libvirt refused the command: {detail}"
+    },
+    "failed_reload": {
+      "message": "hostapd could not reload its configuration: {detail}"
+    },
+    "failed_switch_save": {
+      "message": "The guest VPN choice could not be saved, nothing was switched: {detail}"
+    },
+    "failed_switch": {
+      "message": "The guest VPN choice is saved, but the tunnel is not in that state yet: {detail}"
+    },
+    "failed_no_credentials": {
+      "message": "The agent has no NUT credentials, so it cannot command the UPS."
+    },
+    "failed_unsupported": {
+      "message": "The UPS {detail} offers no quick battery test."
+    },
+    "failed_upscmd": {
+      "message": "The UPS refused the battery test: {detail}"
+    }
+  },
+  "selector": {
+    "vm_command": {
+      "options": {
+        "start": "Start",
+        "stop": "Shut down",
+        "restart": "Restart"
+      }
+    }
+  }
+}
