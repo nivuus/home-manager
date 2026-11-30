@@ -264,3 +264,14 @@ async def test_every_error_an_action_raises_has_a_sentence(hass, entry, language
     messages = await translation.async_get_translations(hass, language, "exceptions", [DOMAIN])
     for key in (*exception_keys(), "not_configured", "cannot_connect", "invalid_auth", "timeout", "agent_error"):
         assert f"component.{DOMAIN}.exceptions.{key}.message" in messages, key
+
+
+async def test_every_action_has_a_description_home_assistant_can_load(hass) -> None:
+    """services.yaml as Home Assistant reads it, the field-less actions included."""
+    from homeassistant.helpers.service import async_get_all_descriptions
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    descriptions = (await async_get_all_descriptions(hass))[DOMAIN]
+    assert sorted(descriptions) == sorted(SERVICES)
+    assert descriptions["reload_wifi"]["fields"] == {}
+    assert sorted(descriptions["control_vm"]["fields"]) == ["command", "vm"]
