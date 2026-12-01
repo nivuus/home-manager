@@ -22,11 +22,22 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 WORKDIR /app
 
-# Versions alignees sur le requirements.txt amont.
-RUN pip install --no-cache-dir \
-        fastapi==0.110.0 \
-        "uvicorn[standard]==0.29.0" \
-        playwright==1.42.0 \
+# The pins live in requirements.txt, where Dependabot's pip ecosystem sees
+# them; inside this RUN line nothing would ever bump them. They started from the
+# upstream requirements.txt (fastapi 0.110, uvicorn 0.29, playwright 1.42) and
+# had to move ahead of it with the base image: playwright 1.42 hard-pins
+# greenlet 3.0.3, which ships no wheel for Python 3.15, and the slim image has
+# no C++ compiler to build it from source.
+#
+# libatomic1 comes first, by hand: since 1.65 Playwright bundles Node.js 26,
+# whose official Linux binary links libatomic.so.1, absent from the slim image.
+# The bundled node is what runs `playwright install`, so `--with-deps` cannot
+# provide it (microsoft/playwright#44259: intended, documented as a
+# prerequisite).
+COPY requirements.txt /app/requirements.txt
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && pip install --no-cache-dir -r /app/requirements.txt \
     && playwright install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/*
 

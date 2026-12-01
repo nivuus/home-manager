@@ -27,3 +27,15 @@ updates:
     commit-message:
       prefix: "fix"
       include: "scope"
+  # The worker's Python pins. They live in requirements.txt and not in the
+  # Dockerfile's RUN line precisely so that this entry sees them: the docker
+  # entry above bumps the base image's Python, and these must keep up with it
+  # (playwright 1.42's greenlet had no wheel for 3.15). CI builds the image and
+  # drives a login through it, so a bump that breaks either turns it red.
+  - package-ecosystem: pip
+    directory: "/stack/stellantis-worker"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "fix"
+      include: "scope"
