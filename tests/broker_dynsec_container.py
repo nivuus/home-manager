@@ -415,6 +415,10 @@ def main():
         check("an empty retained publish clears a withheld message",
               orphan in served, False)
         ctrl(admin_pw, "deleteClient", "mqtt")
+        pub(f"{disco}/control/config", control, 1883, *o, retain=True)
+        check("kept on purpose: re-published as operator, it is served "
+              "without the deleted account",
+              control in receives(f"{disco}/#", 1883, *o), True)
         stop_broker()
 
         print("== rollback to the backed-up configuration")

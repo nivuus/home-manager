@@ -328,11 +328,16 @@ back and skips every config it finds unchanged, so its configs kept the
 `mqtt` username after it moved. Right after the final step:
 
 1. restart zigbee2mqtt — it now sees no discovery and republishes all of it;
-2. clear what nobody republishes (configs of interfaces, disks or devices
-   that are gone): list the topics a throwaway broker on a *copy* of
-   `mosquitto/` serves with `check_retain_source false` but not with the
-   check on, then publish an empty retained payload on each as `operator`,
-   skipping any the live broker serves again. Proven by `make test-broker`;
+2. sort what nobody republishes. List the topics a throwaway broker on a
+   *copy* of `mosquitto/` serves with `check_retain_source false` but not
+   with the check on, and back each one up (topic and payload, 0600) from
+   that copy. Not all of it is junk: a config typed once by hand with
+   `mosquitto_pub` (the tablets' motion sensors on 2026-12-01) has no client
+   to send it again. Publish what must stay again, retained, as `operator`
+   (a valid publisher) from the backup; publish an empty retained payload on
+   the rest as `operator`, skipping any topic the live broker serves again by
+   then (the on-disk database lags up to 30 minutes). Both moves are proven
+   by `make test-broker`;
 3. delete the Home Assistant entities left `unavailable` (*restored*) with no
    config behind them.
 
