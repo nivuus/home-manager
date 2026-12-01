@@ -12,3 +12,13 @@ jobs:
     uses: nivuus/.github/.github/workflows/security.yml@main
   package:
     uses: nivuus/.github/.github/workflows/ci-package.yml@main
+  # The worker is the one image this package builds rather than pulls. Without
+  # this job a Dockerfile that no longer builds -- Dependabot's python 3.15 bump
+  # (#16) did exactly that -- went through CI green.
+  stellantis-worker:
+    name: Stellantis worker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image and drive a stand-in login through it
+        run: make test-stellantis-worker

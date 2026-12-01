@@ -10,7 +10,7 @@
 PACKAGE_DIR := $(CURDIR)
 PYTHON ?= python3
 
-.PHONY: test test-ha test-broker help
+.PHONY: test test-ha test-broker test-stellantis-worker help
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*' $(MAKEFILE_LIST) | sed 's/:.*//' | sort
@@ -43,3 +43,10 @@ test-ha:
 # /tmp).
 test-broker:
 	$(PYTHON) $(PACKAGE_DIR)/tests/broker_dynsec_container.py
+
+# Build the Stellantis OAuth worker image and run it against a stand-in login
+# (docker; throwaway container with --network none, nothing published on the
+# host). CI runs it on every pull request: this is the one image the package
+# builds instead of pulling. IMAGE=<tag> tests an image built elsewhere.
+test-stellantis-worker:
+	$(PYTHON) $(PACKAGE_DIR)/tests/stellantis_worker_container.py
