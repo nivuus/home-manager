@@ -316,6 +316,36 @@ mqctl deleteRole legacy-full-access          # once no client carries it
 
 `mosquitto/passwd` is then unused; keep it until rollback is no longer wanted.
 
+**Its retained messages go with it.** A retained message keeps its
+publisher's username, and the broker delivers it only while that account may
+still publish it (`check_retain_source`, on by default; documented since 2.0
+but only enforced from Mosquitto 2.1.3, commit `6a5d0b4629`). Everything
+`mqtt` retained is withheld from the moment it is deleted — on 2.1.2 the
+moment was deferred, not avoided. A client that re-sends its retained state
+on connection (the system agent, Valetudo) re-sources it under its own
+account; **zigbee2mqtt does not**: at startup it reads the retained discovery
+back and skips every config it finds unchanged, so its configs kept the
+`mqtt` username after it moved. Right after the final step:
+
+1. restart zigbee2mqtt — it now sees no discovery and republishes all of it;
+2. clear what nobody republishes (configs of interfaces, disks or devices
+   that are gone): list the topics a throwaway broker on a *copy* of
+   `mosquitto/` serves with `check_retain_source false` but not with the
+   check on, then publish an empty retained payload on each as `operator`,
+   skipping any the live broker serves again. Proven by `make test-broker`;
+3. delete the Home Assistant entities left `unavailable` (*restored*) with no
+   config behind them.
+
+Never answer this with `check_retain_source false` on the live broker: it
+would serve every frozen value again, and HA would show retired entities as
+available.
+
+What happened on 2026-12-01: `mqtt` was deleted on 2026-11-09 under 2.1.2,
+which still served its 1 304 retained messages. The bump to 2.1.4 withheld
+them; Home Assistant kept the entities in memory until its next restart, which
+then found 191 zigbee2mqtt entities and every retired agent entity without a
+config.
+
 ## Rollback
 
 Before `mqtt` is deleted, rollback is one file and one restart — the

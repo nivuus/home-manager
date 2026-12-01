@@ -383,9 +383,38 @@ def main():
               can_publish(spy, "zigbee2mqtt/after", 1883, *z), True)
 
         print("== final step: delete the shared account")
+        # Retained messages keep their publisher's username, and the broker
+        # delivers one only while that publisher may still publish it
+        # (check_retain_source, on by default and enforced since Mosquitto
+        # 2.1.3). Deleting `mqtt` therefore withholds everything it retained,
+        # including discovery that zigbee2mqtt never re-sends because it saw
+        # it retained at startup.
+        disco = "homeassistant/sensor/0x00124b0000000001"
+        kept, orphan, control = (secrets.token_hex(6) for _ in range(3))
+        for name, token in (("kept", kept), ("orphan", orphan),
+                            ("control", control)):
+            pub(f"{disco}/{name}/config", token, 1883, *legacy, retain=True)
+        o = c["operator"]
         ctrl(admin_pw, "deleteClient", "mqtt")
         check("mqtt refused once deleted",
               pub("probe/x", "x", 1883, *legacy).returncode != 0, True)
+        served = receives(f"{disco}/#", 1883, *o)
+        check("a deleted account's retained discovery is withheld",
+              [t for t in (kept, orphan, control) if t in served], [])
+        pub(f"{disco}/kept/config", kept, 1883, *z, retain=True)
+        check("re-published unchanged by its new account, it is served again",
+              kept in receives(f"{disco}/#", 1883, *o), True)
+        pub(f"{disco}/orphan/config", "", 1883, *o, retain=True)
+        # Bringing the account back makes what it still holds visible again:
+        # the control comes back, the orphan cleared while withheld does not.
+        ctrl(admin_pw, "createClient", "mqtt", "-p", secrets.token_urlsafe(12))
+        ctrl(admin_pw, "addClientRole", "mqtt", mqtt_accounts.LEGACY_ROLE[0])
+        served = receives(f"{disco}/#", 1883, *o)
+        check("an account recreated under the same name re-exposes the rest",
+              control in served, True)
+        check("an empty retained publish clears a withheld message",
+              orphan in served, False)
+        ctrl(admin_pw, "deleteClient", "mqtt")
         stop_broker()
 
         print("== rollback to the backed-up configuration")

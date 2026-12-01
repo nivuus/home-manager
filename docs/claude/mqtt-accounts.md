@@ -58,6 +58,12 @@ kept from an earlier version is ignored.
   `listener_allow_anonymous true` on 8883 opens it.
 - **`mosquitto_ctrl` exits 0 on some failures** (e.g. deleting an unknown
   client): read its output, then `getClient`.
+- **Deleting a client withholds everything it retained**
+  (`check_retain_source`, enforced since Mosquitto 2.1.3). zigbee2mqtt never
+  re-sends discovery it finds retained, so a deleted account can take its
+  entities with it at Home Assistant's next restart. Before or after a
+  `deleteClient`, follow "Its retained messages go with it" in the spec;
+  never set `check_retain_source false`.
 
 ## An edited configuration (hook WARNING)
 
@@ -89,9 +95,11 @@ bypasses it. Tests: `tests/test_mqtt_migration_safety.py`.
 
 ## Image
 
-Pinned by tag and digest in `stack/docker-compose.yml` (2.1.2-alpine). The
+Pinned by tag and digest in `stack/docker-compose.yml` (2.1.4-alpine). The
 configuration needs >= 2.1; a 2.0 broker refuses `plugin_load`. Bump the pin
-and re-run `make test-broker` together.
+and re-run `make test-broker` together: a default can change in a patch
+release without a ChangeLog line (2.1.3 started enforcing
+`check_retain_source`), and the test asserts what the image does.
 
 ## Tests
 
