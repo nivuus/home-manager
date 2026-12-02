@@ -90,16 +90,27 @@
     },
     "persona_failed": {
       "message": "The persona could not answer."
+    },
+    "event_empty": {
+      "message": "An event needs a text or facts."
     }
   },
   "services": {
     "send_event": {
       "name": "Send an event",
-      "description": "Sends a life event, as free text, on the events channel (does not block the automation, no answer expected). To get an answer, use the conversation entity, which talks to another destination.",
+      "description": "Sends a life event on the events channel, as free text, structured facts, or both (does not block the automation, no answer expected). To get an answer, use the conversation entity, which talks to another destination.",
       "fields": {
         "text": {
           "name": "Text",
-          "description": "The content or event passed on to the persona."
+          "description": "Free text passed on to the persona. Optional when facts are given."
+        },
+        "facts": {
+          "name": "Facts",
+          "description": "Structured facts about the event (entities, values, time), passed on as is. Optional when a text is given."
+        },
+        "severity": {
+          "name": "Severity",
+          "description": "How much the event matters: critical, event, info or ask. Omitted when not given."
         },
         "persona": {
           "name": "Persona",
@@ -135,6 +146,16 @@
           "name": "Persona",
           "description": "Target persona (by default the one of the feedback channel). No effect when the channel URL is a complete endpoint: it already names its recipient. The case is then reported in the log."
         }
+      }
+    }
+  },
+  "selector": {
+    "severity": {
+      "options": {
+        "critical": "Critical",
+        "event": "Event",
+        "info": "Information",
+        "ask": "Question"
       }
     }
   }

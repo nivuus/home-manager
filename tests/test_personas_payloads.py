@@ -133,6 +133,54 @@ check("the two channels do not share the shape of details",
           payloads.feedback_payload("x", "y", True, "latest")["details"], dict),
       True)
 
+def raises_value_error(call):
+    """Whether calling ``call`` raises ValueError (and nothing else)."""
+    try:
+        call()
+    except ValueError:
+        return True
+    return False
+
+
+# --- structured facts on the event channel --------------------------------
+# A caller that only passes text must keep producing the payload it produced
+# before facts existed: no new key, not even an empty one.
+check("test_event_payload_text_only_unchanged",
+      payloads.event_payload("hi", "x"),
+      {"type": "event", "event_type": "x", "details": "hi"})
+
+check("test_event_payload_with_facts",
+      payloads.event_payload(
+          None, "door_opened",
+          {"entity_id": "binary_sensor.example", "open": True}, "critical"),
+      {"type": "event", "event_type": "door_opened", "details": "",
+       "facts": {"entity_id": "binary_sensor.example", "open": True},
+       "severity": "critical"})
+
+check("text and facts travel together",
+      payloads.event_payload("hi", "x", {"n": 1}),
+      {"type": "event", "event_type": "x", "details": "hi", "facts": {"n": 1}})
+
+check("the severities are exactly the four of the notification chain",
+      payloads.SEVERITIES, ("critical", "event", "info", "ask"))
+
+check("test_event_payload_rejects_unknown_severity",
+      raises_value_error(
+          lambda: payloads.event_payload("hi", "x", severity="urgent")), True)
+
+# An event with neither text nor facts says nothing: it is refused at the
+# call, never sent empty.
+check("test_event_payload_rejects_empty (nothing)",
+      raises_value_error(lambda: payloads.event_payload(None, "x")), True)
+check("test_event_payload_rejects_empty (empty text, empty facts)",
+      raises_value_error(lambda: payloads.event_payload("", "x", {})), True)
+check("test_event_payload_rejects_empty (blank text)",
+      raises_value_error(lambda: payloads.event_payload("  ", "x")), True)
+# The service turns that ValueError into a translated validation error: the
+# key it raises must name a message every language carries (checked below).
+check("an empty event has its own translation key",
+      payloads.EVENT_EMPTY_KEY, "event_empty")
+
 check("the conversation payload asks for a reply",
       payloads.conversation_payload("quelle heure", "abc-123", "fr"),
       {"type": "conversation", "text": "quelle heure",
@@ -260,7 +308,7 @@ from translation_parity import check_translations  # noqa: E402
 
 strings, languages = check_translations(INTEGRATION, check)
 check("personas_home ships English and French", languages, ["en", "fr"])
-for key in payloads.FAILURE_KEYS:
+for key in (*payloads.FAILURE_KEYS, payloads.EVENT_EMPTY_KEY):
     message = strings.get("exceptions", {}).get(key, {}).get("message")
     check(f"exceptions.{key}.message is translated",
           isinstance(message, str) and bool(message.strip()), True)

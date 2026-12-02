@@ -5,8 +5,9 @@ THREE CHANNELS, EACH WITH ITS OWN URL, PERSONA AND TOKEN:
 * **conversation** (``url``) — the conversation entity, see conversation.py.
   Synchronous: it posts ``type: conversation`` and waits for the persona's
   reply. Four callers depend on that reply, one of them parsing its JSON.
-* **event** (``event_url``) — ``personas_home.send_event``, free-text life
-  events, fire-and-forget.
+* **event** (``event_url``) — ``personas_home.send_event``, life events as
+  free text, structured facts, or both, with an optional severity;
+  fire-and-forget.
 * **feedback** (``feedback_url``) — ``personas_home.send_feedback``, structured
   feedback on a Home Assistant entity, fire-and-forget.
 
@@ -34,6 +35,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -53,6 +55,8 @@ from .const import (
     DOMAIN,
 )
 from .payloads import (
+    EVENT_EMPTY_KEY,
+    SEVERITIES,
     auth_headers,
     endpoint_for_log,
     error_for_log,
@@ -70,6 +74,8 @@ SERVICE_SEND_EVENT = "send_event"
 SERVICE_SEND_FEEDBACK = "send_feedback"
 
 ATTR_TEXT = "text"
+ATTR_FACTS = "facts"
+ATTR_SEVERITY = "severity"
 ATTR_PERSONA = "persona"
 ATTR_EVENT_TYPE = "event_type"
 ATTR_ENTITY_ID = "entity_id"
@@ -78,7 +84,11 @@ ATTR_SUGGESTION_ID = "suggestion_id"
 
 SEND_EVENT_SCHEMA = vol.Schema(
     {
-        vol.Required(ATTR_TEXT): cv.string,
+        # Text is optional now that facts exist; an event carrying neither is
+        # refused by event_payload(), in the handler.
+        vol.Optional(ATTR_TEXT): cv.string,
+        vol.Optional(ATTR_FACTS): dict,
+        vol.Optional(ATTR_SEVERITY): vol.In(SEVERITIES),
         vol.Optional(ATTR_PERSONA): cv.string,
         vol.Optional(ATTR_EVENT_TYPE, default="ha_automation"): cv.string,
     }
@@ -210,7 +220,20 @@ def _async_register_services(hass: HomeAssistant) -> None:
         return entries[0] if entries else None
 
     async def _handle_send_event(call: ServiceCall) -> None:
-        """POST a free-text life event on the EVENT channel."""
+        """POST a life event, text and/or facts, on the EVENT channel."""
+        # Built before anything else: an empty event is the caller's mistake,
+        # and it must reach the caller even when no entry is loaded.
+        try:
+            payload = event_payload(
+                call.data.get(ATTR_TEXT),
+                call.data[ATTR_EVENT_TYPE],
+                call.data.get(ATTR_FACTS),
+                call.data.get(ATTR_SEVERITY),
+            )
+        except ValueError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=EVENT_EMPTY_KEY
+            ) from err
         config = _first_config()
         if config is None:
             return
@@ -222,7 +245,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 url, config[CONF_EVENT_PERSONA], call.data.get(ATTR_PERSONA)
             ),
             config[CONF_EVENT_TOKEN],
-            event_payload(call.data[ATTR_TEXT], call.data[ATTR_EVENT_TYPE]),
+            payload,
         )
 
     async def _handle_send_feedback(call: ServiceCall) -> None:
