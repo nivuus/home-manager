@@ -5,7 +5,7 @@ those live in the entity registry. A table kept next to automations.yaml
 gives them per automation id::
 
     light_example_turn_on:
-      category: Lumière      # one, in the automation scope, by name
+      category: Lighting      # one, in the automation scope, by name
       labels: [llm, safety]  # by name, the whole set
       icon: mdi:lightbulb
       area: Example room      # by name; areas are never created
