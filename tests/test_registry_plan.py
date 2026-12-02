@@ -117,6 +117,12 @@ check("test: an automation entity whose id left the file is an orphan",
 check("an orphan is not live: an automation another file loads is kept",
       run_plan({}, {"a"}, [entity("a"), entity("from_package")],
                loaded={"automation.from_package"}).orphans, [])
+# A disabled entity has no state, so it is never in `loaded`; removing its
+# entry would bring a package automation back enabled at the next reload.
+check("a disabled automation is never an orphan",
+      run_plan({}, {"a"}, [entity("a"),
+                           entity("off_in_package", disabled_by="user")],
+               loaded={"automation.a"}).orphans, [])
 check("an unloaded one is still an orphan",
       run_plan({}, {"a"}, [entity("a"), entity("gone")],
                loaded={"automation.a"}).orphans, ["automation.gone"])

@@ -117,6 +117,7 @@ def plan(table: dict, automation_ids: set, entities: list[dict],
     ``loaded`` is the set of automation entities Home Assistant currently
     runs, whatever file defines them: an entity in it is never an orphan,
     because automations.yaml is not the only place automations come from.
+    A disabled entry is never an orphan either: it has no state to judge by.
     """
     rows = {_text(key): ({} if row is None else row)
             for key, row in (table or {}).items()}
@@ -159,6 +160,9 @@ def plan(table: dict, automation_ids: set, entities: list[dict],
     result.orphans = sorted(
         entry["entity_id"] for unique_id, entry in by_unique_id.items()
         if unique_id not in ids
+        # A disabled entity has no state, so it is never "loaded": removing
+        # its entry would bring it back enabled at the next reload.
+        and not entry.get("disabled_by")
         and (loaded is None or entry["entity_id"] not in loaded))
     return result
 
