@@ -181,6 +181,20 @@ check("test_event_payload_rejects_empty (blank text)",
 check("an empty event has its own translation key",
       payloads.EVENT_EMPTY_KEY, "event_empty")
 
+# --- the conversation channel is optional ----------------------------------
+# Without a conversation URL there is no conversation entity at all: an entity
+# pointing nowhere would be offered to Assist and fail every turn.
+check("test_platforms_for_without_conversation_url",
+      payloads.platforms_for({"url": "", "event_url": "https://h.example/h/s"}),
+      [])
+check("a blank conversation URL is no conversation URL",
+      payloads.platforms_for({"url": "  "}), [])
+check("an entry without a url key loads no conversation entity",
+      payloads.platforms_for({}), [])
+check("test_platforms_for_with_conversation_url",
+      payloads.platforms_for({"url": "http://127.0.0.1:8080"}),
+      ["conversation"])
+
 check("the conversation payload asks for a reply",
       payloads.conversation_payload("quelle heure", "abc-123", "fr"),
       {"type": "conversation", "text": "quelle heure",
@@ -359,6 +373,67 @@ language_literals = sorted({node.value for node in ast.walk(conversation_tree)
                             if isinstance(node, ast.Constant)
                             and node.value in ("en", "fr")})
 check("no language is hard-coded in the entity", language_literals, [])
+
+# The conversation channel is optional, so neither form may require a field:
+# an options flow that requires the URL cannot save it empty.
+flow_tree = ast.parse((INTEGRATION / "config_flow.py").read_text())
+required = [node.lineno for node in ast.walk(flow_tree)
+            if isinstance(node, ast.Attribute) and node.attr == "Required"]
+check("no form field is required", required, [])
+
+# The frontend leaves a cleared optional field out of the answer, and a schema
+# default then puts the old value back: the conversation URL (or a token)
+# could never be emptied from the options flow. Current values are offered as
+# suggested values instead, and nothing refills a field the answer left out.
+defaulted = [node.lineno for node in ast.walk(flow_tree)
+             if isinstance(node, ast.Call)
+             and isinstance(node.func, ast.Attribute)
+             and node.func.attr == "Optional"
+             and any(k.arg == "default" for k in node.keywords)]
+check("no form field has a default that refills it", defaulted, [])
+refilled = [node.lineno for node in ast.walk(flow_tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name) and node.func.id == "_normalise"
+            and (len(node.args) > 1 or node.keywords)]
+check("the options flow does not refill an emptied field", refilled, [])
+
+# Every error key the forms can show must be translated in both flows, or the
+# form shows a raw key.
+form_errors = {node.value.value for node in ast.walk(flow_tree)
+               if isinstance(node, (ast.Assign, ast.Return))
+               and isinstance(node.value, ast.Constant)
+               and isinstance(node.value.value, str)}
+for flow in ("config", "options"):
+    check(f"{flow} flow: every form error is translated",
+          sorted(form_errors - set(strings.get(flow, {}).get("error", {}))),
+          [])
+
+# Unload must remove exactly the platforms setup forwarded. Recomputing them
+# from the entry at unload time reads the options the reload is applying: an
+# emptied URL would leave the old conversation entity loaded.
+init_tree = ast.parse((INTEGRATION / "__init__.py").read_text())
+functions = {node.name: node for node in ast.walk(init_tree)
+             if isinstance(node, ast.AsyncFunctionDef)}
+
+
+def calls_in(function):
+    return {node.func.id for node in ast.walk(function)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+
+
+def attributes_in(function):
+    return {node.attr for node in ast.walk(function)
+            if isinstance(node, ast.Attribute)}
+
+
+check("setup derives its platforms from the entry",
+      "platforms_for" in calls_in(functions["async_setup_entry"]), True)
+check("setup records the platforms it forwarded",
+      "runtime_data" in attributes_in(functions["async_setup_entry"]), True)
+check("unload does not recompute the platforms",
+      "platforms_for" in calls_in(functions["async_unload_entry"]), False)
+check("unload removes the platforms setup recorded",
+      "runtime_data" in attributes_in(functions["async_unload_entry"]), True)
 
 if failures:
     print("\n".join(failures))

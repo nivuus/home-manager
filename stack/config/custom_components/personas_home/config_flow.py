@@ -3,8 +3,9 @@
 The integration talks to THREE channels (see __init__.py), each with its own
 URL, persona and token. All three are asked for here and all three stay
 editable through the options flow — without it, changing a URL would mean
-deleting the entry and losing the conversation entity's id along with the four
-automations that name it.
+deleting the entry and losing the conversation entity's id along with the
+automations that name it. The conversation URL may be left empty: the entry
+then loads no conversation entity.
 
 Every channel is probed before an entry is written. The check is not cosmetic:
 two of the three are fire-and-forget, so a wrong URL produces no error anywhere
@@ -120,6 +121,14 @@ async def _validate(hass: HomeAssistant, values: dict) -> dict[str, str]:
     """
     errors: dict[str, str] = {}
     for _name, url_key, persona_key, token_key in CHANNELS:
+        # Only the conversation URL may be empty: the entry then loads no
+        # conversation entity, and there is nothing to probe. The event and
+        # feedback URLs fall back to it, so with both empty those services
+        # would post nowhere: refused on their own line.
+        if not values[url_key]:
+            if url_key != CONF_URL:
+                errors[url_key] = "url_required"
+            continue
         error = await _probe(
             hass, values[url_key], values[persona_key], values[token_key]
         )
@@ -128,18 +137,21 @@ async def _validate(hass: HomeAssistant, values: dict) -> dict[str, str]:
     return errors
 
 
-def _normalise(user_input: dict, fallback: dict | None = None) -> dict:
+def _normalise(user_input: dict) -> dict:
     """Trim the form's answers and fill the blanks.
 
     An empty channel URL falls back to the conversation one, and an empty
     persona to the default: leaving a field empty is the honest way to say
     "same place as the main channel". Tokens do NOT inherit — a channel that
     was left without one must not silently receive another's secret.
+
+    A field missing from the answer IS an empty field: the frontend leaves a
+    cleared optional field out. Refilling it from the stored entry would make
+    the conversation URL, or a token, impossible to empty.
     """
-    source = {**(fallback or {}), **user_input}
 
     def text(key: str) -> str:
-        return str(source.get(key, "") or "").strip()
+        return str(user_input.get(key, "") or "").strip()
 
     main_url = text(CONF_URL).rstrip("/")
     values: dict = {}
@@ -150,22 +162,25 @@ def _normalise(user_input: dict, fallback: dict | None = None) -> dict:
     return values
 
 
-def _schema(defaults: dict) -> vol.Schema:
-    """The one form both flows show, pre-filled with what is already set."""
+def _schema(current: dict) -> vol.Schema:
+    """The one form both flows show, pre-filled with what is already set.
+
+    Pre-filled with SUGGESTED values, never defaults: the frontend leaves a
+    cleared optional field out of the answer, and a default would then put the
+    old value back. No field is required: the conversation channel is
+    optional, and an empty event or feedback URL falls back to it.
+    """
+
+    def field(key: str, fallback: str = "") -> vol.Optional:
+        return vol.Optional(
+            key, description={"suggested_value": current.get(key, fallback)}
+        )
+
     fields: dict = {}
-    for index, (_name, url_key, persona_key, token_key) in enumerate(CHANNELS):
-        # The conversation URL is the one everything else falls back to, so it
-        # is the only field that cannot be left empty.
-        marker = vol.Required if index == 0 else vol.Optional
-        fields[marker(url_key, default=defaults.get(url_key, ""))] = str
-        fields[
-            vol.Optional(
-                persona_key, default=defaults.get(persona_key, DEFAULT_PERSONA)
-            )
-        ] = str
-        fields[
-            vol.Optional(token_key, default=defaults.get(token_key, ""))
-        ] = TOKEN_SELECTOR
+    for _name, url_key, persona_key, token_key in CHANNELS:
+        fields[field(url_key)] = str
+        fields[field(persona_key, DEFAULT_PERSONA)] = str
+        fields[field(token_key)] = TOKEN_SELECTOR
     return vol.Schema(fields)
 
 
@@ -223,7 +238,7 @@ class PersonasHomeOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            values = _normalise(user_input, fallback=current)
+            values = _normalise(user_input)
             errors = await _validate(self.hass, values)
             if not errors:
                 return self.async_create_entry(data=values)

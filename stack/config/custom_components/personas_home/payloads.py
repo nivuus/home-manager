@@ -66,6 +66,16 @@ def auth_headers(token: str | None) -> dict:
     return {"Authorization": f"Bearer {cleaned}"} if cleaned else {}
 
 
+def platforms_for(config: dict) -> list[str]:
+    """The entity platforms an entry loads, from its effective settings.
+
+    The conversation channel is optional: an installation may only send
+    events. Without a conversation URL there is no conversation entity, rather
+    than one that Assist would offer and that would fail every turn.
+    """
+    return ["conversation"] if str(config.get("url") or "").strip() else []
+
+
 def conversation_payload(
     text: str, conversation_id: str, language: str
 ) -> dict:

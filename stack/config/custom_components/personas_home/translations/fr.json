@@ -16,13 +16,13 @@
           "feedback_token": "Feedback — jeton"
         },
         "data_description": {
-          "url": "Endpoint ou base du canal conversation (entité conversation, synchrone). Une URL SANS chemin (http://127.0.0.1:8080) reçoit /webhook/<persona> ; une URL AVEC chemin est utilisée telle quelle.",
+          "url": "Endpoint ou base du canal conversation (entité conversation, synchrone). Vide = pas d’entité conversation. Une URL SANS chemin (http://127.0.0.1:8080) reçoit /webhook/<persona> ; une URL AVEC chemin est utilisée telle quelle.",
           "persona": "Persona qui répond. Ignorée si l'URL porte déjà un chemin.",
           "token": "Bearer envoyé à ce canal. Vide = aucun en-tête Authorization.",
-          "event_url": "Endpoint de personas_home.send_event. Vide = même URL que la conversation.",
+          "event_url": "Endpoint de personas_home.send_event. Vide = même URL que la conversation ; obligatoire si celle-ci est vide.",
           "event_persona": "Persona qui reçoit les événements. Ignorée si l'URL porte déjà un chemin.",
           "event_token": "Bearer envoyé à ce canal. Vide = aucun en-tête. N'hérite jamais d'un autre canal.",
-          "feedback_url": "Endpoint de personas_home.send_feedback (notifications et réparations). Vide = même URL que la conversation.",
+          "feedback_url": "Endpoint de personas_home.send_feedback (notifications et réparations). Vide = même URL que la conversation ; obligatoire si celle-ci est vide.",
           "feedback_persona": "Persona qui reçoit les retours. Ignorée si l'URL porte déjà un chemin.",
           "feedback_token": "Bearer envoyé à ce canal. Vide = aucun en-tête. N'hérite jamais d'un autre canal."
         }
@@ -34,7 +34,8 @@
       "unknown": "Erreur inattendue.",
       "wrong_endpoint": "L'hôte répond mais refuse cet endpoint. Une URL SANS chemin reçoit /webhook/<persona> ; une URL AVEC chemin part telle quelle — vérifier laquelle des deux formes est attendue.",
       "unknown_host": "Nom d'hôte introuvable.",
-      "tls_failed": "Échec TLS : certificat invalide ou hôte inattendu. Ce n'est pas une panne passagère, l'URL n'est pas enregistrée."
+      "tls_failed": "Échec TLS : certificat invalide ou hôte inattendu. Ce n'est pas une panne passagère, l'URL n'est pas enregistrée.",
+      "url_required": "Aucune URL ici ni sur le canal conversation : ce canal n'enverrait nulle part."
     },
     "abort": {
       "already_configured": "Cette URL de conversation et cette persona sont déjà configurées."
@@ -44,7 +45,7 @@
     "step": {
       "init": {
         "title": "Personas Studio",
-        "description": "Modifier un canal. L'entité conversation est conservée : les automations qui la nomment continuent de marcher.",
+        "description": "Modifier un canal. Vider l’URL de conversation retire l’entité conversation ; sinon elle est conservée et les automations qui la nomment continuent de marcher.",
         "data": {
           "url": "Conversation — URL",
           "persona": "Conversation — persona",
@@ -57,13 +58,13 @@
           "feedback_token": "Feedback — jeton"
         },
         "data_description": {
-          "url": "Endpoint ou base du canal conversation (entité conversation, synchrone). Une URL SANS chemin (http://127.0.0.1:8080) reçoit /webhook/<persona> ; une URL AVEC chemin est utilisée telle quelle.",
+          "url": "Endpoint ou base du canal conversation (entité conversation, synchrone). Vide = pas d’entité conversation. Une URL SANS chemin (http://127.0.0.1:8080) reçoit /webhook/<persona> ; une URL AVEC chemin est utilisée telle quelle.",
           "persona": "Persona qui répond. Ignorée si l'URL porte déjà un chemin.",
           "token": "Bearer envoyé à ce canal. Vide = aucun en-tête Authorization.",
-          "event_url": "Endpoint de personas_home.send_event. Vide = même URL que la conversation.",
+          "event_url": "Endpoint de personas_home.send_event. Vide = même URL que la conversation ; obligatoire si celle-ci est vide.",
           "event_persona": "Persona qui reçoit les événements. Ignorée si l'URL porte déjà un chemin.",
           "event_token": "Bearer envoyé à ce canal. Vide = aucun en-tête. N'hérite jamais d'un autre canal.",
-          "feedback_url": "Endpoint de personas_home.send_feedback (notifications et réparations). Vide = même URL que la conversation.",
+          "feedback_url": "Endpoint de personas_home.send_feedback (notifications et réparations). Vide = même URL que la conversation ; obligatoire si celle-ci est vide.",
           "feedback_persona": "Persona qui reçoit les retours. Ignorée si l'URL porte déjà un chemin.",
           "feedback_token": "Bearer envoyé à ce canal. Vide = aucun en-tête. N'hérite jamais d'un autre canal."
         }
@@ -75,7 +76,8 @@
       "unknown": "Erreur inattendue.",
       "wrong_endpoint": "L'hôte répond mais refuse cet endpoint. Une URL SANS chemin reçoit /webhook/<persona> ; une URL AVEC chemin part telle quelle — vérifier laquelle des deux formes est attendue.",
       "unknown_host": "Nom d'hôte introuvable.",
-      "tls_failed": "Échec TLS : certificat invalide ou hôte inattendu. Ce n'est pas une panne passagère, l'URL n'est pas enregistrée."
+      "tls_failed": "Échec TLS : certificat invalide ou hôte inattendu. Ce n'est pas une panne passagère, l'URL n'est pas enregistrée.",
+      "url_required": "Aucune URL ici ni sur le canal conversation : ce canal n'enverrait nulle part."
     }
   },
   "exceptions": {

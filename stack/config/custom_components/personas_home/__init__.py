@@ -4,7 +4,7 @@ THREE CHANNELS, EACH WITH ITS OWN URL, PERSONA AND TOKEN:
 
 * **conversation** (``url``) — the conversation entity, see conversation.py.
   Synchronous: it posts ``type: conversation`` and waits for the persona's
-  reply. Four callers depend on that reply, one of them parsing its JSON.
+  reply. Optional: an entry without this URL loads no conversation entity.
 * **event** (``event_url``) — ``personas_home.send_event``, life events as
   free text, structured facts, or both, with an optional severity;
   fire-and-forget.
@@ -63,12 +63,11 @@ from .payloads import (
     event_payload,
     feedback_payload,
     is_complete_endpoint,
+    platforms_for,
     webhook_endpoint,
 )
 
 _LOGGER = logging.getLogger(__name__)
-
-PLATFORMS = ["conversation"]
 
 SERVICE_SEND_EVENT = "send_event"
 SERVICE_SEND_FEEDBACK = "send_feedback"
@@ -120,7 +119,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = entry_config(entry)
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Recorded on the entry so that unload removes exactly these: by the time
+    # an options change reloads the entry, its settings already name the NEW
+    # platforms, and recomputing them would leave the old entity loaded.
+    entry.runtime_data = platforms_for(entry_config(entry))
+    await hass.config_entries.async_forward_entry_setups(
+        entry, entry.runtime_data
+    )
     _async_register_services(hass)
 
     # Without this, editing a URL in the options flow changes the stored entry
@@ -280,7 +285,9 @@ def _async_register_services(hass: HomeAssistant) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unload_ok = await hass.config_entries.async_unload_platforms(
+        entry, entry.runtime_data
+    )
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)
         if not hass.data[DOMAIN]:
