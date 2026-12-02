@@ -37,6 +37,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
@@ -114,6 +115,22 @@ def entry_config(entry: ConfigEntry) -> dict:
     return {**entry.data, **entry.options}
 
 
+def _async_remove_conversation_entities(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Drop this entry's conversation entity from the registry.
+
+    Not loading the platform leaves its registry entry behind, and after a
+    restart it would come back as an unavailable Assist agent. Its unique id
+    derives from the entry, so setting a URL again brings back the same
+    entity id.
+    """
+    registry = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.domain == "conversation":
+            registry.async_remove(entity.entity_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Personas Studio from a config entry."""
     hass.data.setdefault(DOMAIN, {})
@@ -123,6 +140,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # an options change reloads the entry, its settings already name the NEW
     # platforms, and recomputing them would leave the old entity loaded.
     entry.runtime_data = platforms_for(entry_config(entry))
+    if "conversation" not in entry.runtime_data:
+        _async_remove_conversation_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(
         entry, entry.runtime_data
     )

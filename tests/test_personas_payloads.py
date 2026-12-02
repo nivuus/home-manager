@@ -432,6 +432,17 @@ check("setup records the platforms it forwarded",
       "runtime_data" in attributes_in(functions["async_setup_entry"]), True)
 check("unload does not recompute the platforms",
       "platforms_for" in calls_in(functions["async_unload_entry"]), False)
+# Not loading the platform is not enough: the entity's registry entry would
+# survive and come back after a restart as an unavailable Assist agent.
+check("setup removes the conversation entity when the channel is off",
+      "_async_remove_conversation_entities"
+      in calls_in(functions["async_setup_entry"]), True)
+remover = next((node for node in ast.walk(init_tree)
+                if isinstance(node, ast.FunctionDef)
+                and node.name == "_async_remove_conversation_entities"), None)
+check("which removes this entry's conversation entries from the registry",
+      remover is not None and {"async_entries_for_config_entry",
+                               "async_remove"} <= attributes_in(remover), True)
 check("unload removes the platforms setup recorded",
       "runtime_data" in attributes_in(functions["async_unload_entry"]), True)
 
