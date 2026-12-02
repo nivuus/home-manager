@@ -21,7 +21,7 @@ test:
 	          test_wizard_answers test_personas_payloads test_vpn_payloads \
 	          test_wizard_actions \
 	          test_mqtt_accounts test_mqtt_clients \
-	          test_mqtt_migration_safety; do \
+	          test_mqtt_migration_safety test_automation_conventions; do \
 	    echo "--- $$t"; \
 	    $(PYTHON) $(PACKAGE_DIR)/tests/$$t.py || exit 1; \
 	done
