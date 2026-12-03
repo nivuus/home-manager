@@ -22,7 +22,7 @@ test:
 	          test_wizard_actions \
 	          test_mqtt_accounts test_mqtt_clients \
 	          test_mqtt_migration_safety test_automation_conventions \
-	          test_registry_plan; do \
+	          test_registry_plan test_activity_reliability; do \
 	    echo "--- $$t"; \
 	    $(PYTHON) $(PACKAGE_DIR)/tests/$$t.py || exit 1; \
 	done
