@@ -109,6 +109,9 @@ jeton.** Ils n'en faisaient qu'un jusqu'au 2026-09-06 :
 | `event_url` | `personas_home.send_event` | webhook de Bleuenn |
 | `feedback_url` | `personas_home.send_feedback` | webhook de Bleuenn |
 
+**Le canal conversation est facultatif** (depuis le 2026-12-02) : sans URL de
+conversation, l'entrée ne charge aucune entité `conversation`.
+
 **Pourquoi la conversation n'a pas suivi les autres chez Bleuenn.** Elle est le
 seul canal synchrone : elle poste et *attend* la réponse. Quatre appelants en
 dépendent — `scripts.yaml:837` et trois automations, dont le résumé Hestia qui

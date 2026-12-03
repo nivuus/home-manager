@@ -133,6 +133,68 @@ check("the two channels do not share the shape of details",
           payloads.feedback_payload("x", "y", True, "latest")["details"], dict),
       True)
 
+def raises_value_error(call):
+    """Whether calling ``call`` raises ValueError (and nothing else)."""
+    try:
+        call()
+    except ValueError:
+        return True
+    return False
+
+
+# --- structured facts on the event channel --------------------------------
+# A caller that only passes text must keep producing the payload it produced
+# before facts existed: no new key, not even an empty one.
+check("test_event_payload_text_only_unchanged",
+      payloads.event_payload("hi", "x"),
+      {"type": "event", "event_type": "x", "details": "hi"})
+
+check("test_event_payload_with_facts",
+      payloads.event_payload(
+          None, "door_opened",
+          {"entity_id": "binary_sensor.example", "open": True}, "critical"),
+      {"type": "event", "event_type": "door_opened", "details": "",
+       "facts": {"entity_id": "binary_sensor.example", "open": True},
+       "severity": "critical"})
+
+check("text and facts travel together",
+      payloads.event_payload("hi", "x", {"n": 1}),
+      {"type": "event", "event_type": "x", "details": "hi", "facts": {"n": 1}})
+
+check("the severities are exactly the four of the notification chain",
+      payloads.SEVERITIES, ("critical", "event", "info", "ask"))
+
+check("test_event_payload_rejects_unknown_severity",
+      raises_value_error(
+          lambda: payloads.event_payload("hi", "x", severity="urgent")), True)
+
+# An event with neither text nor facts says nothing: it is refused at the
+# call, never sent empty.
+check("test_event_payload_rejects_empty (nothing)",
+      raises_value_error(lambda: payloads.event_payload(None, "x")), True)
+check("test_event_payload_rejects_empty (empty text, empty facts)",
+      raises_value_error(lambda: payloads.event_payload("", "x", {})), True)
+check("test_event_payload_rejects_empty (blank text)",
+      raises_value_error(lambda: payloads.event_payload("  ", "x")), True)
+# The service turns that ValueError into a translated validation error: the
+# key it raises must name a message every language carries (checked below).
+check("an empty event has its own translation key",
+      payloads.EVENT_EMPTY_KEY, "event_empty")
+
+# --- the conversation channel is optional ----------------------------------
+# Without a conversation URL there is no conversation entity at all: an entity
+# pointing nowhere would be offered to Assist and fail every turn.
+check("test_platforms_for_without_conversation_url",
+      payloads.platforms_for({"url": "", "event_url": "https://h.example/h/s"}),
+      [])
+check("a blank conversation URL is no conversation URL",
+      payloads.platforms_for({"url": "  "}), [])
+check("an entry without a url key loads no conversation entity",
+      payloads.platforms_for({}), [])
+check("test_platforms_for_with_conversation_url",
+      payloads.platforms_for({"url": "http://127.0.0.1:8080"}),
+      ["conversation"])
+
 check("the conversation payload asks for a reply",
       payloads.conversation_payload("quelle heure", "abc-123", "fr"),
       {"type": "conversation", "text": "quelle heure",
@@ -260,7 +322,7 @@ from translation_parity import check_translations  # noqa: E402
 
 strings, languages = check_translations(INTEGRATION, check)
 check("personas_home ships English and French", languages, ["en", "fr"])
-for key in payloads.FAILURE_KEYS:
+for key in (*payloads.FAILURE_KEYS, payloads.EVENT_EMPTY_KEY):
     message = strings.get("exceptions", {}).get(key, {}).get("message")
     check(f"exceptions.{key}.message is translated",
           isinstance(message, str) and bool(message.strip()), True)
@@ -311,6 +373,78 @@ language_literals = sorted({node.value for node in ast.walk(conversation_tree)
                             if isinstance(node, ast.Constant)
                             and node.value in ("en", "fr")})
 check("no language is hard-coded in the entity", language_literals, [])
+
+# The conversation channel is optional, so neither form may require a field:
+# an options flow that requires the URL cannot save it empty.
+flow_tree = ast.parse((INTEGRATION / "config_flow.py").read_text())
+required = [node.lineno for node in ast.walk(flow_tree)
+            if isinstance(node, ast.Attribute) and node.attr == "Required"]
+check("no form field is required", required, [])
+
+# The frontend leaves a cleared optional field out of the answer, and a schema
+# default then puts the old value back: the conversation URL (or a token)
+# could never be emptied from the options flow. Current values are offered as
+# suggested values instead, and nothing refills a field the answer left out.
+defaulted = [node.lineno for node in ast.walk(flow_tree)
+             if isinstance(node, ast.Call)
+             and isinstance(node.func, ast.Attribute)
+             and node.func.attr == "Optional"
+             and any(k.arg == "default" for k in node.keywords)]
+check("no form field has a default that refills it", defaulted, [])
+refilled = [node.lineno for node in ast.walk(flow_tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name) and node.func.id == "_normalise"
+            and (len(node.args) > 1 or node.keywords)]
+check("the options flow does not refill an emptied field", refilled, [])
+
+# Every error key the forms can show must be translated in both flows, or the
+# form shows a raw key.
+form_errors = {node.value.value for node in ast.walk(flow_tree)
+               if isinstance(node, (ast.Assign, ast.Return))
+               and isinstance(node.value, ast.Constant)
+               and isinstance(node.value.value, str)}
+for flow in ("config", "options"):
+    check(f"{flow} flow: every form error is translated",
+          sorted(form_errors - set(strings.get(flow, {}).get("error", {}))),
+          [])
+
+# Unload must remove exactly the platforms setup forwarded. Recomputing them
+# from the entry at unload time reads the options the reload is applying: an
+# emptied URL would leave the old conversation entity loaded.
+init_tree = ast.parse((INTEGRATION / "__init__.py").read_text())
+functions = {node.name: node for node in ast.walk(init_tree)
+             if isinstance(node, ast.AsyncFunctionDef)}
+
+
+def calls_in(function):
+    return {node.func.id for node in ast.walk(function)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+
+
+def attributes_in(function):
+    return {node.attr for node in ast.walk(function)
+            if isinstance(node, ast.Attribute)}
+
+
+check("setup derives its platforms from the entry",
+      "platforms_for" in calls_in(functions["async_setup_entry"]), True)
+check("setup records the platforms it forwarded",
+      "runtime_data" in attributes_in(functions["async_setup_entry"]), True)
+check("unload does not recompute the platforms",
+      "platforms_for" in calls_in(functions["async_unload_entry"]), False)
+# Not loading the platform is not enough: the entity's registry entry would
+# survive and come back after a restart as an unavailable Assist agent.
+check("setup removes the conversation entity when the channel is off",
+      "_async_remove_conversation_entities"
+      in calls_in(functions["async_setup_entry"]), True)
+remover = next((node for node in ast.walk(init_tree)
+                if isinstance(node, ast.FunctionDef)
+                and node.name == "_async_remove_conversation_entities"), None)
+check("which removes this entry's conversation entries from the registry",
+      remover is not None and {"async_entries_for_config_entry",
+                               "async_remove"} <= attributes_in(remover), True)
+check("unload removes the platforms setup recorded",
+      "runtime_data" in attributes_in(functions["async_unload_entry"]), True)
 
 if failures:
     print("\n".join(failures))

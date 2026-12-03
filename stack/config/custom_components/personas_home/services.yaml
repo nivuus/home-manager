@@ -4,11 +4,27 @@
 send_event:
   fields:
     text:
-      required: true
+      required: false
       example: "Remember to replace the batteries of the kitchen sensor."
       selector:
         text:
           multiline: true
+    facts:
+      required: false
+      example: '{"entity_id": "binary_sensor.example", "open": true}'
+      selector:
+        object:
+    severity:
+      required: false
+      example: event
+      selector:
+        select:
+          options:
+            - critical
+            - event
+            - info
+            - ask
+          translation_key: severity
     persona:
       required: false
       example: Hestia

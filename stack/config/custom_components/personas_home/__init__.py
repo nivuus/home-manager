@@ -4,9 +4,10 @@ THREE CHANNELS, EACH WITH ITS OWN URL, PERSONA AND TOKEN:
 
 * **conversation** (``url``) — the conversation entity, see conversation.py.
   Synchronous: it posts ``type: conversation`` and waits for the persona's
-  reply. Four callers depend on that reply, one of them parsing its JSON.
-* **event** (``event_url``) — ``personas_home.send_event``, free-text life
-  events, fire-and-forget.
+  reply. Optional: an entry without this URL loads no conversation entity.
+* **event** (``event_url``) — ``personas_home.send_event``, life events as
+  free text, structured facts, or both, with an optional severity;
+  fire-and-forget.
 * **feedback** (``feedback_url``) — ``personas_home.send_feedback``, structured
   feedback on a Home Assistant entity, fire-and-forget.
 
@@ -34,7 +35,9 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
@@ -53,23 +56,26 @@ from .const import (
     DOMAIN,
 )
 from .payloads import (
+    EVENT_EMPTY_KEY,
+    SEVERITIES,
     auth_headers,
     endpoint_for_log,
     error_for_log,
     event_payload,
     feedback_payload,
     is_complete_endpoint,
+    platforms_for,
     webhook_endpoint,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = ["conversation"]
-
 SERVICE_SEND_EVENT = "send_event"
 SERVICE_SEND_FEEDBACK = "send_feedback"
 
 ATTR_TEXT = "text"
+ATTR_FACTS = "facts"
+ATTR_SEVERITY = "severity"
 ATTR_PERSONA = "persona"
 ATTR_EVENT_TYPE = "event_type"
 ATTR_ENTITY_ID = "entity_id"
@@ -78,7 +84,11 @@ ATTR_SUGGESTION_ID = "suggestion_id"
 
 SEND_EVENT_SCHEMA = vol.Schema(
     {
-        vol.Required(ATTR_TEXT): cv.string,
+        # Text is optional now that facts exist; an event carrying neither is
+        # refused by event_payload(), in the handler.
+        vol.Optional(ATTR_TEXT): cv.string,
+        vol.Optional(ATTR_FACTS): dict,
+        vol.Optional(ATTR_SEVERITY): vol.In(SEVERITIES),
         vol.Optional(ATTR_PERSONA): cv.string,
         vol.Optional(ATTR_EVENT_TYPE, default="ha_automation"): cv.string,
     }
@@ -105,12 +115,36 @@ def entry_config(entry: ConfigEntry) -> dict:
     return {**entry.data, **entry.options}
 
 
+def _async_remove_conversation_entities(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Drop this entry's conversation entity from the registry.
+
+    Not loading the platform leaves its registry entry behind, and after a
+    restart it would come back as an unavailable Assist agent. Its unique id
+    derives from the entry, so setting a URL again brings back the same
+    entity id.
+    """
+    registry = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.domain == "conversation":
+            registry.async_remove(entity.entity_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Personas Studio from a config entry."""
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = entry_config(entry)
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Recorded on the entry so that unload removes exactly these: by the time
+    # an options change reloads the entry, its settings already name the NEW
+    # platforms, and recomputing them would leave the old entity loaded.
+    entry.runtime_data = platforms_for(entry_config(entry))
+    if "conversation" not in entry.runtime_data:
+        _async_remove_conversation_entities(hass, entry)
+    await hass.config_entries.async_forward_entry_setups(
+        entry, entry.runtime_data
+    )
     _async_register_services(hass)
 
     # Without this, editing a URL in the options flow changes the stored entry
@@ -210,7 +244,20 @@ def _async_register_services(hass: HomeAssistant) -> None:
         return entries[0] if entries else None
 
     async def _handle_send_event(call: ServiceCall) -> None:
-        """POST a free-text life event on the EVENT channel."""
+        """POST a life event, text and/or facts, on the EVENT channel."""
+        # Built before anything else: an empty event is the caller's mistake,
+        # and it must reach the caller even when no entry is loaded.
+        try:
+            payload = event_payload(
+                call.data.get(ATTR_TEXT),
+                call.data[ATTR_EVENT_TYPE],
+                call.data.get(ATTR_FACTS),
+                call.data.get(ATTR_SEVERITY),
+            )
+        except ValueError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=EVENT_EMPTY_KEY
+            ) from err
         config = _first_config()
         if config is None:
             return
@@ -222,7 +269,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 url, config[CONF_EVENT_PERSONA], call.data.get(ATTR_PERSONA)
             ),
             config[CONF_EVENT_TOKEN],
-            event_payload(call.data[ATTR_TEXT], call.data[ATTR_EVENT_TYPE]),
+            payload,
         )
 
     async def _handle_send_feedback(call: ServiceCall) -> None:
@@ -257,7 +304,9 @@ def _async_register_services(hass: HomeAssistant) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unload_ok = await hass.config_entries.async_unload_platforms(
+        entry, entry.runtime_data
+    )
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)
         if not hass.data[DOMAIN]:

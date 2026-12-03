@@ -66,6 +66,16 @@ def auth_headers(token: str | None) -> dict:
     return {"Authorization": f"Bearer {cleaned}"} if cleaned else {}
 
 
+def platforms_for(config: dict) -> list[str]:
+    """The entity platforms an entry loads, from its effective settings.
+
+    The conversation channel is optional: an installation may only send
+    events. Without a conversation URL there is no conversation entity, rather
+    than one that Assist would offer and that would fail every turn.
+    """
+    return ["conversation"] if str(config.get("url") or "").strip() else []
+
+
 def conversation_payload(
     text: str, conversation_id: str, language: str
 ) -> dict:
@@ -78,13 +88,42 @@ def conversation_payload(
     }
 
 
-def event_payload(text: str, event_type: str) -> dict:
-    """Fire-and-forget notification: ``details`` is the message itself."""
-    return {
-        "type": "event",
-        "event_type": event_type,
-        "details": text,
-    }
+# How much an event matters, as the house's notification chain grades it. The
+# receiver decides what to do with it; the house never decides for it.
+SEVERITIES = ("critical", "event", "info", "ask")
+
+# The translation key (``exceptions.<key>.message``) of an event that carries
+# nothing. Must exist in every translations/<lang>.json.
+EVENT_EMPTY_KEY = "event_empty"
+
+
+def event_payload(
+    text: str | None,
+    event_type: str,
+    facts: dict | None = None,
+    severity: str | None = None,
+) -> dict:
+    """Fire-and-forget notification: free text, structured facts, or both.
+
+    ``details`` stays a string, as it always was: a caller that passes text
+    only gets exactly the payload it got before facts existed, without a new
+    key. ``facts`` and ``severity`` are added only when given.
+
+    Raises ValueError for a severity outside SEVERITIES, and for an event that
+    carries neither text nor facts: an empty event says nothing, and the
+    channel is fire-and-forget, so sending it would fail nowhere visible.
+    """
+    if severity is not None and severity not in SEVERITIES:
+        raise ValueError(f"unknown severity {severity!r}")
+    details = text if text and text.strip() else ""
+    if not details and not facts:
+        raise ValueError("an event needs text or facts")
+    payload = {"type": "event", "event_type": event_type, "details": details}
+    if facts:
+        payload["facts"] = facts
+    if severity is not None:
+        payload["severity"] = severity
+    return payload
 
 
 def feedback_payload(
