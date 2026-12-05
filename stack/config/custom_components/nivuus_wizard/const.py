@@ -48,6 +48,9 @@ DEFAULT_WIFI_BAND = "2.4GHz"
 QUERY_TIMEOUT = 30
 FIREWALL_TIMEOUT = 45
 WIFI_TIMEOUT = 150
+# Moving the 5 GHz radio: a restart, up to 30 s plus a 60 s radar listen to reach the
+# channel, and if it never does, a second restart back to the previous file (radioChange.ts).
+RADIO_TIMEOUT = 330
 PPPOE_TIMEOUT = 150
 VM_TIMEOUT = 120
 # A unit restart waits for systemctl (docker may take its stop timeout); a
@@ -66,6 +69,7 @@ SERVICE_SET_INTERFACE_ZONE = "set_interface_zone"
 SERVICE_CREATE_WIFI_NETWORK = "create_wifi_network"
 SERVICE_UPDATE_WIFI_NETWORK = "update_wifi_network"
 SERVICE_DELETE_WIFI_NETWORK = "delete_wifi_network"
+SERVICE_SET_WIFI_RADIO = "set_wifi_radio"
 SERVICE_SET_PPPOE_CREDENTIALS = "set_pppoe_credentials"
 # Admin-only actions on the host (src/features/admin/adminHostHandlers.ts in
 # nivuus/mqtt): each was an MQTT button or switch any Home Assistant user could use.
@@ -86,6 +90,7 @@ SERVICES = (
     SERVICE_CREATE_WIFI_NETWORK,
     SERVICE_UPDATE_WIFI_NETWORK,
     SERVICE_DELETE_WIFI_NETWORK,
+    SERVICE_SET_WIFI_RADIO,
     SERVICE_SET_PPPOE_CREDENTIALS,
     SERVICE_RESTART_SERVICE,
     SERVICE_CONTROL_VM,
@@ -109,6 +114,14 @@ ATTR_NEW_SSID = "new_ssid"
 ATTR_PASSWORD = "password"
 ATTR_SECURITY = "security"
 ATTR_BRIDGE = "bridge"
+ATTR_HIDDEN = "hidden"
+ATTR_ISOLATED = "isolated"
+ATTR_BANDS = "bands"
+ATTR_BAND = "band"
+ATTR_CHANNEL = "channel"
+ATTR_WIDTH = "width"
+# The radios a network can be on, as the agent names them (networkSettings.ts).
+WIFI_BANDS = ("2.4", "5")
 ATTR_USERNAME = "username"
 ATTR_VM = "vm"
 ATTR_COMMAND = "command"

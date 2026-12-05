@@ -40,7 +40,12 @@ from homeassistant.helpers.service import async_register_admin_service
 from .actions import KEY_MISSING_FIELD, AgentFailure, MissingField, build_command, check_result
 from .client import AgentTimeout, CannotConnect, async_send_command
 from .const import (
+    ATTR_BAND,
+    ATTR_BANDS,
     ATTR_BRIDGE,
+    ATTR_CHANNEL,
+    ATTR_HIDDEN,
+    ATTR_ISOLATED,
     ATTR_COMMAND,
     ATTR_ENABLED,
     ATTR_INTERFACE,
@@ -58,6 +63,7 @@ from .const import (
     ATTR_TO_ADDRESS,
     ATTR_TO_PORT,
     ATTR_USERNAME,
+    ATTR_WIDTH,
     ATTR_VM,
     ATTR_ZONE,
     CONF_WS_HOST,
@@ -82,7 +88,9 @@ from .const import (
     SERVICE_SET_INTERFACE_ZONE,
     SERVICE_SET_PPPOE_CREDENTIALS,
     SERVICE_TEST_UPS_BATTERY,
+    SERVICE_SET_WIFI_RADIO,
     SERVICE_UPDATE_WIFI_NETWORK,
+    WIFI_BANDS,
     VM_COMMANDS,
 )
 from .protocol import AgentError, AuthRejected
@@ -124,6 +132,18 @@ SCHEMAS: dict[str, probatio.Schema] = {
             probatio.Optional(ATTR_NEW_SSID): cv.string,
             probatio.Optional(ATTR_PASSWORD): cv.string,
             probatio.Optional(ATTR_SECURITY): cv.string,
+            probatio.Optional(ATTR_HIDDEN): cv.boolean,
+            probatio.Optional(ATTR_ISOLATED): cv.boolean,
+            probatio.Optional(ATTR_BANDS): probatio.All(
+                cv.ensure_list, [probatio.In(WIFI_BANDS)], probatio.Length(min=1)
+            ),
+        }
+    ),
+    SERVICE_SET_WIFI_RADIO: probatio.Schema(
+        {
+            probatio.Required(ATTR_BAND): probatio.In(WIFI_BANDS),
+            probatio.Required(ATTR_CHANNEL): cv.positive_int,
+            probatio.Required(ATTR_WIDTH): probatio.All(probatio.Coerce(int), probatio.In((20, 40, 80, 160))),
         }
     ),
     SERVICE_DELETE_WIFI_NETWORK: probatio.Schema({probatio.Required(ATTR_SSID): cv.string}),

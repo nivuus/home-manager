@@ -35,6 +35,7 @@ CALLS = {
     "update_wifi_network": ({"ssid": "guests", "new_ssid": "visitors"}, "wifi_update",
                             {"ssid": "guests", "new_ssid": "visitors"}),
     "delete_wifi_network": ({"ssid": "guests"}, "wifi_delete", {"ssid": "guests"}),
+    "set_wifi_radio": ({"band": "5", "channel": 44, "width": 80}, "wifi_radio", {"band": "5", "channel": 44, "width": 80}),
     "set_pppoe_credentials": ({"username": "user@isp.example", "password": SECRET}, "pppoe_credentials",
                               {"username": "user@isp.example", "password": SECRET}),
     # Actions on the host: each was an MQTT button or switch any user could press.
@@ -205,6 +206,11 @@ async def test_an_unreachable_agent_is_reported(hass, entry, agent, hass_admin_u
     ("set_interface_zone", {"interface": ["lanBridge"], "zone": "home"}),                 # not a string
     ("create_wifi_network", {"ssid": "party"}),                                           # no security
     ("update_wifi_network", {"new_ssid": "visitors"}),                                    # no network named
+    ("update_wifi_network", {"ssid": "guests", "bands": []}),                             # no band at all
+    ("update_wifi_network", {"ssid": "guests", "bands": ["6"]}),                          # a band no radio has
+    ("set_wifi_radio", {"band": "5", "channel": 44}),                                     # no width
+    ("set_wifi_radio", {"band": "5", "channel": 44, "width": 30}),                        # not a width
+    ("set_wifi_radio", {"band": "6", "channel": 1, "width": 20}),                         # not a band
     ("set_pppoe_credentials", {"password": "x"}),                                         # no user name
     ("restart_service", {}),                                                              # no unit
     ("control_vm", {"vm": "Windows", "command": "destroy"}),                              # not a button's command
@@ -238,6 +244,16 @@ async def test_a_malformed_call_never_reaches_the_agent(hass, entry, agent, hass
      ServiceValidationError, "failed_unknown_reservation"),
     ("reserve_address", CALLS["reserve_address"][0], {"ok": False, "failed": "write", "detail": "EACCES"},
      HomeAssistantError, "failed_write"),
+    ("set_wifi_radio", CALLS["set_wifi_radio"][0], {"ok": False, "failed": "band-locked", "detail": "2.4"},
+     ServiceValidationError, "failed_band_locked"),
+    ("set_wifi_radio", CALLS["set_wifi_radio"][0],
+     {"ok": False, "failed": "apply", "detail": "channel 36 at 80 MHz", "rolledBack": True},
+     HomeAssistantError, "failed_radio_restored"),
+    ("set_wifi_radio", CALLS["set_wifi_radio"][0],
+     {"ok": False, "failed": "apply", "detail": "no channel", "rolledBack": False},
+     HomeAssistantError, "failed_radio_not_restored"),
+    ("update_wifi_network", {"ssid": "guests", "hidden": True}, {"ok": False, "failed": "apply", "detail": "x"},
+     HomeAssistantError, "failed_apply"),
 ])
 async def test_a_host_action_that_fails_says_why(hass, entry, agent, hass_admin_user, service, data, result, error, key) -> None:
     agent.result = result

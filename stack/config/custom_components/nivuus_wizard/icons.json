@@ -6,6 +6,7 @@
     "create_wifi_network": { "service": "mdi:wifi-plus" },
     "update_wifi_network": { "service": "mdi:wifi-cog" },
     "delete_wifi_network": { "service": "mdi:wifi-remove" },
+    "set_wifi_radio": { "service": "mdi:access-point" },
     "set_pppoe_credentials": { "service": "mdi:account-key" },
     "restart_service": { "service": "mdi:restart" },
     "control_vm": { "service": "mdi:monitor" },

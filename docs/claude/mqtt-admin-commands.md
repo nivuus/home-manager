@@ -25,7 +25,16 @@ actions `restart_service`, `control_vm`, `reload_wifi`, `set_guest_vpn`,
 `test_ups_battery`, and since 1.3.0 the DHCP reservations `reserve_address`
 (`mac`, `ip`, optional `label`; no `label` key is sent when none is given, the
 agent refuses a null and reads an omitted one as "no label") and
-`release_address` (`mac`) -- agent actions `dhcp_reserve` and `dhcp_release`.
+`release_address` (`mac`) -- agent actions `dhcp_reserve` and `dhcp_release`,
+and since 1.4.0 `update_wifi_network` also takes `hidden`, `isolated` (booleans)
+and `bands` (`["2.4"]`, `["5"]` or both), and `set_wifi_radio` (`band` = `"5"`,
+`channel`, `width` in MHz) moves the 5 GHz radio -- agent action `wifi_radio`,
+waited for up to `RADIO_TIMEOUT` (a restart, a radar listen, and a restart back
+when the radio never gets there: the result's `rolledBack` picks
+`failed_radio_restored` or `failed_radio_not_restored`). An older agent
+refuses the new keys as malformed; the dashboard shows these fields only when
+the agent publishes their values. Agent side: `nivuus/mqtt`
+`docs/claude/wifi-settings.md`.
 They have no MQTT topic, so no ACL line is needed (nor in the denials below).
 Registered with
 `async_register_admin_service`: a call made by a user who is not an
