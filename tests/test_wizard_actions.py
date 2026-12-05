@@ -119,6 +119,13 @@ check("a rename sends only the new name",
 check("a passphrase change sends only the passphrase",
       built(const.SERVICE_UPDATE_WIFI_NETWORK, {"ssid": "guests", "password": SECRET})[1],
       {"ssid": "guests", "password": SECRET})
+check("hiding, isolating and bands go as booleans and a list",
+      built(const.SERVICE_UPDATE_WIFI_NETWORK, {"ssid": "guests", "hidden": True, "isolated": False, "bands": ["5"]})[1],
+      {"ssid": "guests", "hidden": True, "isolated": False, "bands": ["5"]})
+check("a 5 GHz radio change, with the longer wait a restart and a radar listen need",
+      built(const.SERVICE_SET_WIFI_RADIO, {"band": "5", "channel": 52, "width": 80}),
+      ("wifi_radio", {"band": "5", "channel": 52, "width": 80}, const.RADIO_TIMEOUT))
+check("the radio wait outlasts restart + listen + restart back", const.RADIO_TIMEOUT >= 90 + 30 + 60 + 90 + 30, True)
 check("a deletion",
       built(const.SERVICE_DELETE_WIFI_NETWORK, {"ssid": SSID})[:2], ("wifi_delete", {"ssid": SSID}))
 check("PPPoE credentials",

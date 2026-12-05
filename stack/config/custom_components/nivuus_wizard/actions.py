@@ -19,7 +19,12 @@ from __future__ import annotations
 from typing import Any
 
 from .const import (
+    ATTR_BAND,
+    ATTR_BANDS,
     ATTR_BRIDGE,
+    ATTR_CHANNEL,
+    ATTR_HIDDEN,
+    ATTR_ISOLATED,
     ATTR_COMMAND,
     ATTR_ENABLED,
     ATTR_INTERFACE,
@@ -37,6 +42,7 @@ from .const import (
     ATTR_TO_ADDRESS,
     ATTR_TO_PORT,
     ATTR_USERNAME,
+    ATTR_WIDTH,
     ATTR_VM,
     ATTR_ZONE,
     DHCP_TIMEOUT,
@@ -57,10 +63,12 @@ from .const import (
     SERVICE_SET_PPPOE_CREDENTIALS,
     SERVICE_TEST_UPS_BATTERY,
     SERVICE_TIMEOUT,
+    SERVICE_SET_WIFI_RADIO,
     SERVICE_UPDATE_WIFI_NETWORK,
     UPS_TIMEOUT,
     VM_TIMEOUT,
     WIFI_TIMEOUT,
+    RADIO_TIMEOUT,
 )
 from .protocol import ProtocolError, command
 
@@ -98,6 +106,7 @@ REQUEST_FAILURES = frozenset(
         "exists",
         "unknown-bridge",
         "primary",
+        "band-locked",
         "no-change",
         "unknown-service",
         "not-connected",
@@ -129,6 +138,7 @@ FAILURES = (
     "unknown-bridge",
     "no-config",
     "primary",
+    "band-locked",
     "no-change",
     "write",
     "apply",
@@ -167,6 +177,9 @@ REFUSAL_REASONS = (
 KEY_MISSING_FIELD = "missing_field"
 KEY_FAILED_OTHER = "failed_other"
 KEY_REFUSED_OTHER = "refused_other"
+# A radio change hostapd never reached (radioChange.ts): the previous settings are back, or not.
+KEY_RADIO_RESTORED = "failed_radio_restored"
+KEY_RADIO_NOT_RESTORED = "failed_radio_not_restored"
 
 
 class MissingField(ValueError):
@@ -202,6 +215,8 @@ def exception_keys() -> tuple[str, ...]:
         KEY_MISSING_FIELD,
         KEY_FAILED_OTHER,
         KEY_REFUSED_OTHER,
+        KEY_RADIO_RESTORED,
+        KEY_RADIO_NOT_RESTORED,
         *(failure_key(code) for code in FAILURES if code != "refused"),
         *(refusal_key(reason) for reason in REFUSAL_REASONS),
     )
@@ -242,9 +257,20 @@ def build_command(service: str, data: dict[str, Any]) -> tuple[dict[str, Any], f
     if service == SERVICE_UPDATE_WIFI_NETWORK:
         params = {"ssid": data[ATTR_SSID]}
         params |= _optional(
-            data, ((ATTR_NEW_SSID, "new_ssid"), (ATTR_PASSWORD, "password"), (ATTR_SECURITY, "security"))
+            data,
+            (
+                (ATTR_NEW_SSID, "new_ssid"),
+                (ATTR_PASSWORD, "password"),
+                (ATTR_SECURITY, "security"),
+                (ATTR_HIDDEN, "hidden"),
+                (ATTR_ISOLATED, "isolated"),
+                (ATTR_BANDS, "bands"),
+            ),
         )
         return command("action", FEATURE, "wifi_update", params), WIFI_TIMEOUT
+    if service == SERVICE_SET_WIFI_RADIO:
+        params = {"band": data[ATTR_BAND], "channel": data[ATTR_CHANNEL], "width": data[ATTR_WIDTH]}
+        return command("action", FEATURE, "wifi_radio", params), RADIO_TIMEOUT
     if service == SERVICE_DELETE_WIFI_NETWORK:
         return command("action", FEATURE, "wifi_delete", {"ssid": data[ATTR_SSID]}), WIFI_TIMEOUT
     if service in HOST_ACTIONS:
@@ -281,6 +307,9 @@ def check_result(result: Any) -> dict[str, Any]:
     if code == "refused":
         key = refusal_key(detail) if detail in REFUSAL_REASONS else KEY_REFUSED_OTHER
         raise AgentFailure(key, {"reason": detail, "interface": interface}, request_fault)
+    if code == "apply" and isinstance(result.get("rolledBack"), bool):
+        key = KEY_RADIO_RESTORED if result["rolledBack"] else KEY_RADIO_NOT_RESTORED
+        raise AgentFailure(key, {"detail": detail}, request_fault)
     if code in FAILURES:
         raise AgentFailure(failure_key(code), {"detail": detail}, request_fault)
     raise AgentFailure(KEY_FAILED_OTHER, {"code": code, "detail": detail}, request_fault)

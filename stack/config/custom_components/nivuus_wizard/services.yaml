@@ -109,6 +109,48 @@ update_wifi_network:
             - WPA3-SAE
             - WPA2/WPA3-Mixed
             - Open
+    hidden:
+      selector:
+        boolean:
+    isolated:
+      selector:
+        boolean:
+    bands:
+      example: ["2.4", "5"]
+      selector:
+        select:
+          multiple: true
+          options:
+            - "2.4"
+            - "5"
+
+set_wifi_radio:
+  fields:
+    band:
+      required: true
+      example: "5"
+      selector:
+        select:
+          options:
+            - "5"
+    channel:
+      required: true
+      example: 36
+      selector:
+        number:
+          min: 32
+          max: 177
+          mode: box
+    width:
+      required: true
+      example: 80
+      selector:
+        select:
+          options:
+            - "20"
+            - "40"
+            - "80"
+            - "160"
 
 delete_wifi_network:
   fields:

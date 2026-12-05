@@ -199,7 +199,7 @@
     },
     "update_wifi_network": {
       "name": "Change a Wi-Fi network",
-      "description": "Renames a network, changes its passphrase or its security. Every device of the access point reconnects. Administrators only.",
+      "description": "Renames a network, changes its passphrase or its security, hides it, isolates its devices from each other, or chooses its bands. Every device of the access point reconnects. Administrators only.",
       "fields": {
         "ssid": {
           "name": "Network name",
@@ -216,6 +216,36 @@
         "security": {
           "name": "Security",
           "description": "Leave it out to keep the current security."
+        },
+        "hidden": {
+          "name": "Hidden",
+          "description": "The network's name is not broadcast. Devices that already know it may not find it again by themselves. Leave it out to keep the current choice."
+        },
+        "isolated": {
+          "name": "Isolate devices",
+          "description": "Devices on this network and on the same band cannot reach each other over the air. Leave it out to keep the current choice."
+        },
+        "bands": {
+          "name": "Bands",
+          "description": "The radios that carry the network (2.4 and/or 5 GHz). A radio's main network stays on its radio. Changing it restarts the access point. Leave it out to keep the current bands."
+        }
+      }
+    },
+    "set_wifi_radio": {
+      "name": "Set the 5 GHz radio",
+      "description": "Moves the 5 GHz radio to another channel or width. The access point restarts: every Wi-Fi device, on both bands, is cut for about 15 s, or about 75 s on a radar channel. If the radio does not get there, the previous settings are put back. Administrators only.",
+      "fields": {
+        "band": {
+          "name": "Band",
+          "description": "Only the 5 GHz radio can be changed: the 2.4 GHz one stays on channel 6 at 20 MHz, clear of Zigbee and Thread."
+        },
+        "channel": {
+          "name": "Channel",
+          "description": "A channel the radio lists as usable."
+        },
+        "width": {
+          "name": "Width",
+          "description": "Channel width in MHz."
         }
       }
     },
@@ -379,7 +409,7 @@
       "message": "The agent has no hostapd file configured."
     },
     "failed_primary": {
-      "message": "This is a radio's main network: it cannot be deleted. Rename it instead."
+      "message": "This is a radio's main network: it cannot be deleted, nor leave its radio. Rename it instead."
     },
     "failed_no_change": {
       "message": "Nothing to change."
@@ -392,6 +422,15 @@
     },
     "failed_save": {
       "message": "The PPPoE credentials could not be applied: {detail}"
+    },
+    "failed_band_locked": {
+      "message": "The {detail} GHz radio is not changed from here."
+    },
+    "failed_radio_restored": {
+      "message": "The radio did not reach the new channel ({detail}): the previous settings are back."
+    },
+    "failed_radio_not_restored": {
+      "message": "The radio did not reach the new channel, and the previous settings are written back but not running ({detail}). Check the access point."
     },
     "failed_other": {
       "message": "The agent reported a failure ({code}): {detail}"

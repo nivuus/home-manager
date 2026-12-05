@@ -199,7 +199,7 @@
     },
     "update_wifi_network": {
       "name": "Modifier un réseau Wi-Fi",
-      "description": "Renomme un réseau, change sa phrase de passe ou sa sécurité. Tous les appareils du point d’accès se reconnectent. Réservé aux administrateurs.",
+      "description": "Renomme un réseau, change sa phrase de passe ou sa sécurité, le masque, isole ses appareils entre eux ou choisit ses bandes. Tous les appareils du point d’accès se reconnectent. Réservé aux administrateurs.",
       "fields": {
         "ssid": {
           "name": "Nom du réseau",
@@ -216,6 +216,36 @@
         "security": {
           "name": "Sécurité",
           "description": "Laissez vide pour garder la sécurité actuelle."
+        },
+        "hidden": {
+          "name": "Masqué",
+          "description": "Le nom du réseau n’est pas diffusé. Les appareils qui le connaissent déjà peuvent ne plus le retrouver seuls. Laissez vide pour garder le choix actuel."
+        },
+        "isolated": {
+          "name": "Isoler les appareils",
+          "description": "Les appareils de ce réseau, sur une même bande, ne peuvent pas se joindre par le Wi-Fi. Laissez vide pour garder le choix actuel."
+        },
+        "bands": {
+          "name": "Bandes",
+          "description": "Les radios qui portent le réseau (2,4 et/ou 5 GHz). Le réseau principal d’une radio reste sur sa radio. Un changement redémarre le point d’accès. Laissez vide pour garder les bandes actuelles."
+        }
+      }
+    },
+    "set_wifi_radio": {
+      "name": "Régler la radio 5 GHz",
+      "description": "Place la radio 5 GHz sur un autre canal ou une autre largeur. Le point d’accès redémarre : tous les appareils Wi-Fi, sur les deux bandes, sont coupés environ 15 s, ou environ 75 s sur un canal radar. Si la radio n’y parvient pas, l’ancien réglage est remis. Réservé aux administrateurs.",
+      "fields": {
+        "band": {
+          "name": "Bande",
+          "description": "Seule la radio 5 GHz se règle ici : la 2,4 GHz reste sur le canal 6 en 20 MHz, à l’écart de Zigbee et Thread."
+        },
+        "channel": {
+          "name": "Canal",
+          "description": "Un canal que la radio déclare utilisable."
+        },
+        "width": {
+          "name": "Largeur",
+          "description": "Largeur du canal, en MHz."
         }
       }
     },
@@ -379,7 +409,7 @@
       "message": "L’agent n’a aucun fichier hostapd configuré."
     },
     "failed_primary": {
-      "message": "C’est le réseau principal d’une radio : il ne peut pas être supprimé. Renommez-le plutôt."
+      "message": "C’est le réseau principal d’une radio : il ne peut ni être supprimé, ni quitter sa radio. Renommez-le plutôt."
     },
     "failed_no_change": {
       "message": "Rien à modifier."
@@ -392,6 +422,15 @@
     },
     "failed_save": {
       "message": "Les identifiants PPPoE n’ont pas pu être appliqués : {detail}"
+    },
+    "failed_band_locked": {
+      "message": "La radio {detail} GHz ne se règle pas ici."
+    },
+    "failed_radio_restored": {
+      "message": "La radio n’a pas atteint le nouveau canal ({detail}) : l’ancien réglage est remis."
+    },
+    "failed_radio_not_restored": {
+      "message": "La radio n’a pas atteint le nouveau canal, et l’ancien réglage est réécrit mais ne tourne pas ({detail}). Vérifiez le point d’accès."
     },
     "failed_other": {
       "message": "L’agent a signalé un échec ({code}) : {detail}"
