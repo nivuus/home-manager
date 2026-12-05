@@ -141,6 +141,22 @@ check("the guest VPN switch sends a boolean",
       ("guest_vpn", {"enabled": False}, const.GUEST_VPN_TIMEOUT))
 check("a UPS battery test takes nothing",
       built(const.SERVICE_TEST_UPS_BATTERY, {}), ("ups_battery_test", {}, const.UPS_TIMEOUT))
+# --- DHCP reservations: the label as typed, in any script, or no key at all ----
+LABEL = "مطبخ 厨房 Café"
+check("a reservation with a label",
+      built(const.SERVICE_RESERVE_ADDRESS, {"mac": "02-00-00-00-00-0A", "ip": "192.168.0.50", "label": LABEL}),
+      ("dhcp_reserve", {"mac": "02-00-00-00-00-0A", "ip": "192.168.0.50", "label": LABEL}, const.DHCP_TIMEOUT))
+check("a reservation without a label sends no label key, never null",
+      built(const.SERVICE_RESERVE_ADDRESS, {"mac": "02:00:00:00:00:0a", "ip": "192.168.0.50"})[1],
+      {"mac": "02:00:00:00:00:0a", "ip": "192.168.0.50"})
+check("an empty label is still sent: it clears the label",
+      built(const.SERVICE_RESERVE_ADDRESS, {"mac": "02:00:00:00:00:0a", "ip": "192.168.0.50", "label": ""})[1],
+      {"mac": "02:00:00:00:00:0a", "ip": "192.168.0.50", "label": ""})
+check("a release names the MAC only",
+      built(const.SERVICE_RELEASE_ADDRESS, {"mac": "02:00:00:00:00:0a", "ip": "192.168.0.50"}),
+      ("dhcp_release", {"mac": "02:00:00:00:00:0a"}, const.DHCP_TIMEOUT))
+check("the DHCP actions carry the dashboard's attribute names",
+      (const.ATTR_MAC, const.ATTR_IP, const.ATTR_LABEL), ("mac", "ip", "label"))
 # The VPN switch waits for NetworkManager (90 s in the agent): the caller must outlast it.
 check("the VPN switch outlasts the agent's activation", const.GUEST_VPN_TIMEOUT > 90, True)
 
@@ -193,6 +209,21 @@ check("a code with a dash maps to its key",
 check("a code this version does not know still raises, with the code",
       failure({"ok": False, "failed": "quota", "detail": "x"}),
       ("failed_other", {"code": "quota", "detail": "x"}, False))
+
+# --- DHCP reservations: failures --------------------------------------------
+# The dashboard reads the failure back from the key: failed_<code with _>.
+NEW_DHCP_CODES = ("not-connected", "guest-network", "wrong-network", "reserved-address", "address-taken",
+                  "address-leased", "legacy", "pending-restart", "unknown-reservation", "bridge-down")
+for code in NEW_DHCP_CODES:
+    check(f"{code} is a known failure", code in actions.FAILURES, True)
+    check(f"{code} maps to failed_<code>", actions.failure_key(code), "failed_" + code.replace("-", "_"))
+    check(f"{code} is the caller's to fix, not the host's",
+          failure({"ok": False, "failed": code}) and failure({"ok": False, "failed": code})[2], True)
+check("a DHCP invalid field names itself",
+      failure({"ok": False, "failed": "invalid", "detail": "label"}),
+      ("failed_invalid", {"detail": "label"}, True))
+check("a DHCP file that cannot be written is the host's",
+      failure({"ok": False, "failed": "write", "detail": "EACCES"}), ("failed_write", {"detail": "EACCES"}, False))
 
 # --- the session rules are those nivuus_vpn applies ----------------------------
 # Stated in both integrations (see protocol.py): the same messages must mean the

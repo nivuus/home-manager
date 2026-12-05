@@ -43,6 +43,10 @@ CALLS = {
     "reload_wifi": ({}, "wifi_reload", {}),
     "set_guest_vpn": ({"enabled": False}, "guest_vpn", {"enabled": False}),
     "test_ups_battery": ({}, "ups_battery_test", {}),
+    # DHCP reservations: the label is omitted, never null, when the caller gives none.
+    "reserve_address": ({"mac": "02:00:00:00:00:0a", "ip": "192.168.0.50", "label": "مطبخ"}, "dhcp_reserve",
+                        {"mac": "02:00:00:00:00:0a", "ip": "192.168.0.50", "label": "مطبخ"}),
+    "release_address": ({"mac": "02:00:00:00:00:0a"}, "dhcp_release", {"mac": "02:00:00:00:00:0a"}),
 }
 
 
@@ -207,6 +211,10 @@ async def test_an_unreachable_agent_is_reported(hass, entry, agent, hass_admin_u
     ("control_vm", {"command": "start"}),                                                 # no VM
     ("set_guest_vpn", {}),                                                                # no choice
     ("reload_wifi", {"mode": "restart"}),                                                 # takes nothing
+    ("reserve_address", {"ip": "192.168.0.50"}),                                          # no MAC
+    ("reserve_address", {"mac": "02:00:00:00:00:0a"}),                                    # no address
+    ("reserve_address", {"mac": "02:00:00:00:00:0a", "ip": "192.168.0.50", "label": ["x"]}),  # not a string
+    ("release_address", {}),                                                              # no MAC
 ])
 async def test_a_malformed_call_never_reaches_the_agent(hass, entry, agent, hass_admin_user, service, data) -> None:
     with pytest.raises(probatio.Invalid):
@@ -222,6 +230,14 @@ async def test_a_malformed_call_never_reaches_the_agent(hass, entry, agent, hass
     ("set_guest_vpn", {"enabled": True}, {"ok": False, "failed": "switch", "detail": "no_config"},
      HomeAssistantError, "failed_switch"),
     ("test_ups_battery", {}, {"ok": False, "failed": "no-credentials"}, HomeAssistantError, "failed_no_credentials"),
+    ("reserve_address", CALLS["reserve_address"][0], {"ok": False, "failed": "address-taken"},
+     ServiceValidationError, "failed_address_taken"),
+    ("reserve_address", CALLS["reserve_address"][0], {"ok": False, "failed": "invalid", "detail": "mac"},
+     ServiceValidationError, "failed_invalid"),
+    ("release_address", CALLS["release_address"][0], {"ok": False, "failed": "unknown-reservation"},
+     ServiceValidationError, "failed_unknown_reservation"),
+    ("reserve_address", CALLS["reserve_address"][0], {"ok": False, "failed": "write", "detail": "EACCES"},
+     HomeAssistantError, "failed_write"),
 ])
 async def test_a_host_action_that_fails_says_why(hass, entry, agent, hass_admin_user, service, data, result, error, key) -> None:
     agent.result = result
@@ -235,6 +251,15 @@ async def test_the_guest_vpn_choice_accepts_what_a_toggle_sends(hass, entry, age
     """cv.boolean: an automation may write "off"; the agent always receives a boolean."""
     await call(hass, "set_guest_vpn", {"enabled": "off"}, hass_admin_user)
     assert agent.params() == [{"enabled": False}]
+
+
+async def test_a_reservation_without_a_label_sends_no_label_key(hass, entry, agent, hass_admin_user) -> None:
+    """A null label is refused by the agent as malformed; an omitted one clears the label."""
+    agent.result = {"ok": True, "mac": "02:00:00:00:00:0a", "ip": "192.168.0.50", "label": "",
+                    "moves_at_renewal": False, "signalled": ["localBridge"], "not_running": []}
+    answer = await call(hass, "reserve_address", {"mac": "02:00:00:00:00:0a", "ip": "192.168.0.50"}, hass_admin_user)
+    assert agent.params() == [{"mac": "02:00:00:00:00:0a", "ip": "192.168.0.50"}]
+    assert answer == agent.result
 
 
 async def test_a_rule_missing_what_its_kind_needs_is_refused_with_the_field(hass, entry, agent, hass_admin_user) -> None:

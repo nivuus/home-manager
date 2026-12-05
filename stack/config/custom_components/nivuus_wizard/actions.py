@@ -23,6 +23,9 @@ from .const import (
     ATTR_COMMAND,
     ATTR_ENABLED,
     ATTR_INTERFACE,
+    ATTR_IP,
+    ATTR_LABEL,
+    ATTR_MAC,
     ATTR_KIND,
     ATTR_NEW_SSID,
     ATTR_PASSWORD,
@@ -36,6 +39,7 @@ from .const import (
     ATTR_USERNAME,
     ATTR_VM,
     ATTR_ZONE,
+    DHCP_TIMEOUT,
     FIREWALL_TIMEOUT,
     GUEST_VPN_TIMEOUT,
     PPPOE_TIMEOUT,
@@ -43,8 +47,10 @@ from .const import (
     SERVICE_CONTROL_VM,
     SERVICE_CREATE_WIFI_NETWORK,
     SERVICE_DELETE_WIFI_NETWORK,
+    SERVICE_RELEASE_ADDRESS,
     SERVICE_RELOAD_WIFI,
     SERVICE_REMOVE_FIREWALL_RULE,
+    SERVICE_RESERVE_ADDRESS,
     SERVICE_RESTART_SERVICE,
     SERVICE_SET_GUEST_VPN,
     SERVICE_SET_INTERFACE_ZONE,
@@ -85,13 +91,33 @@ HOST_ACTIONS: dict[str, tuple[str, float, tuple[tuple[str, str], ...]]] = {
 # The agent's failure codes that the caller can fix by changing the request;
 # every other one is a failure of the host.
 REQUEST_FAILURES = frozenset(
-    {"invalid", "refused", "unknown-network", "exists", "unknown-bridge", "primary", "no-change", "unknown-service"}
+    {
+        "invalid",
+        "refused",
+        "unknown-network",
+        "exists",
+        "unknown-bridge",
+        "primary",
+        "no-change",
+        "unknown-service",
+        "not-connected",
+        "guest-network",
+        "wrong-network",
+        "reserved-address",
+        "address-taken",
+        "address-leased",
+        "legacy",
+        "pending-restart",
+        "unknown-reservation",
+        "bridge-down",
+    }
 )
 
 # Every failure code the agent's admin actions answer (firewallRules.ts,
 # firewallChanges.ts, wifiChanges.ts, PppoeCredentials.ts, adminWebSocketHandlers.ts,
 # and for the host actions SystemdServices.ts, VmManager.ts, HostapdManager.ts,
-# guestVpnSupervisor.ts, UpsMonitor.ts).
+# guestVpnSupervisor.ts, UpsMonitor.ts, and for the DHCP reservations
+# dhcpReservations.ts).
 FAILURES = (
     "invalid",
     "refused",
@@ -116,6 +142,16 @@ FAILURES = (
     "no-credentials",
     "unsupported",
     "upscmd",
+    "not-connected",
+    "guest-network",
+    "wrong-network",
+    "reserved-address",
+    "address-taken",
+    "address-leased",
+    "legacy",
+    "pending-restart",
+    "unknown-reservation",
+    "bridge-down",
 )
 
 # Why the agent refuses to open a zone or move an interface (localZones.ts).
@@ -218,6 +254,13 @@ def build_command(service: str, data: dict[str, Any]) -> tuple[dict[str, Any], f
     if service == SERVICE_SET_PPPOE_CREDENTIALS:
         params = {"username": data[ATTR_USERNAME]} | _optional(data, ((ATTR_PASSWORD, "password"),))
         return command("action", FEATURE, "pppoe_credentials", params), PPPOE_TIMEOUT
+    if service == SERVICE_RESERVE_ADDRESS:
+        # No label key when none was given: the agent refuses a null as malformed,
+        # and reads an omitted label as an empty one.
+        params = {"mac": data[ATTR_MAC], "ip": data[ATTR_IP]} | _optional(data, ((ATTR_LABEL, "label"),))
+        return command("action", FEATURE, "dhcp_reserve", params), DHCP_TIMEOUT
+    if service == SERVICE_RELEASE_ADDRESS:
+        return command("action", FEATURE, "dhcp_release", {"mac": data[ATTR_MAC]}), DHCP_TIMEOUT
     raise ValueError(f"unknown action {service}")
 
 
