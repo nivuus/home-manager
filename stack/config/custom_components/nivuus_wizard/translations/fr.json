@@ -284,6 +284,34 @@
     "test_ups_battery": {
       "name": "Tester la batterie de l’onduleur",
       "description": "Lance le test rapide de la batterie de l’onduleur. Une batterie usée peut couper la charge pendant le test. Réservé aux administrateurs."
+    },
+    "reserve_address": {
+      "name": "Fixer l’adresse d’un appareil",
+      "description": "Fait en sorte que le routeur donne toujours la même adresse à cet appareil. Un appareil déjà sur une autre adresse prend la nouvelle à son prochain renouvellement. Réservé aux administrateurs.",
+      "fields": {
+        "mac": {
+          "name": "Adresse MAC",
+          "description": "L’adresse MAC de l’appareil, dans n’importe quelle notation usuelle."
+        },
+        "ip": {
+          "name": "Adresse IP",
+          "description": "L’adresse à garder pour cet appareil, sur le réseau local ou le réseau interne."
+        },
+        "label": {
+          "name": "Libellé",
+          "description": "Un nom affiché avec l’adresse fixe, dans n’importe quelle langue. Laissez-le vide pour n’en avoir aucun."
+        }
+      }
+    },
+    "release_address": {
+      "name": "Libérer l’adresse fixe d’un appareil",
+      "description": "Retire l’adresse fixe de cet appareil : il prendra la première adresse libre. Réservé aux administrateurs.",
+      "fields": {
+        "mac": {
+          "name": "Adresse MAC",
+          "description": "L’adresse MAC de l’appareil dont l’adresse fixe est retirée."
+        }
+      }
     }
   },
   "exceptions": {
@@ -357,7 +385,7 @@
       "message": "Rien à modifier."
     },
     "failed_write": {
-      "message": "La configuration Wi-Fi n’a pas pu être écrite, rien n’a été modifié : {detail}"
+      "message": "Le changement n’a pas pu être écrit, rien n’a été modifié : {detail}"
     },
     "failed_apply": {
       "message": "La modification est enregistrée, mais le point d’accès ne l’a pas prise en compte : {detail}"
@@ -394,6 +422,36 @@
     },
     "failed_upscmd": {
       "message": "L’onduleur a refusé le test de la batterie : {detail}"
+    },
+    "failed_not_connected": {
+      "message": "Cet appareil n’est pas connecté, son adresse ne peut donc pas être fixée."
+    },
+    "failed_guest_network": {
+      "message": "Cet appareil est sur le réseau invités, qui n’a pas d’adresses fixes."
+    },
+    "failed_wrong_network": {
+      "message": "Cette adresse est sur un autre réseau que celui de l’appareil."
+    },
+    "failed_reserved_address": {
+      "message": "Cette adresse appartient au réseau lui-même (le routeur, l’adresse du réseau ou de diffusion)."
+    },
+    "failed_address_taken": {
+      "message": "Cette adresse est déjà fixée pour un autre appareil."
+    },
+    "failed_address_leased": {
+      "message": "Un autre appareil utilise cette adresse en ce moment."
+    },
+    "failed_legacy": {
+      "message": "L’adresse fixe de cet appareil vient d’une ancienne configuration : migrez-la d’abord."
+    },
+    "failed_pending_restart": {
+      "message": "Refusé, rien n’a été modifié : ce réseau doit redémarrer avant que ses adresses fixes puissent changer."
+    },
+    "failed_unknown_reservation": {
+      "message": "Cet appareil n’a pas d’adresse fixe."
+    },
+    "failed_bridge_down": {
+      "message": "Refusé, rien n’a été modifié : le réseau de cet appareil est arrêté ({detail}). Son adresse fixe peut être supprimée, mais pas modifiée, tant que ce réseau n’a pas redémarré."
     }
   },
   "selector": {

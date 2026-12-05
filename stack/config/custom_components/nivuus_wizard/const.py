@@ -56,6 +56,8 @@ VM_TIMEOUT = 120
 SERVICE_TIMEOUT = 150
 GUEST_VPN_TIMEOUT = 150
 UPS_TIMEOUT = 30
+# A reservation is a file write and a SIGHUP to each running dnsmasq: seconds.
+DHCP_TIMEOUT = 30
 
 # Admin-only actions (services.py).
 SERVICE_ADD_FIREWALL_RULE = "add_firewall_rule"
@@ -72,6 +74,10 @@ SERVICE_CONTROL_VM = "control_vm"
 SERVICE_RELOAD_WIFI = "reload_wifi"
 SERVICE_SET_GUEST_VPN = "set_guest_vpn"
 SERVICE_TEST_UPS_BATTERY = "test_ups_battery"
+# Fixed DHCP addresses (src/features/network/DhcpReservationsFeature.ts in
+# nivuus/mqtt): the dashboard's card.
+SERVICE_RESERVE_ADDRESS = "reserve_address"
+SERVICE_RELEASE_ADDRESS = "release_address"
 
 SERVICES = (
     SERVICE_ADD_FIREWALL_RULE,
@@ -86,6 +92,8 @@ SERVICES = (
     SERVICE_RELOAD_WIFI,
     SERVICE_SET_GUEST_VPN,
     SERVICE_TEST_UPS_BATTERY,
+    SERVICE_RESERVE_ADDRESS,
+    SERVICE_RELEASE_ADDRESS,
 )
 
 ATTR_ZONE = "zone"
@@ -105,6 +113,9 @@ ATTR_USERNAME = "username"
 ATTR_VM = "vm"
 ATTR_COMMAND = "command"
 ATTR_ENABLED = "enabled"
+ATTR_MAC = "mac"
+ATTR_IP = "ip"
+ATTR_LABEL = "label"
 
 VM_COMMANDS = ("start", "stop", "restart")
 

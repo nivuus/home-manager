@@ -18,7 +18,9 @@ the host is.
 
 The actions on the host (restart a service, power a VM, reload hostapd,
 switch the guest VPN, test the UPS battery) were MQTT buttons and a switch that
-any Home Assistant user could press; they follow the same path. The update
+any Home Assistant user could press; they follow the same path. The fixed DHCP
+addresses (reserve_address, release_address) have no MQTT topic at all: the
+dashboard card calls them. The update
 entities are not among them: Home Assistant already registers update.install as
 admin-only, so the agent's MQTT update entities keep their native card.
 
@@ -42,6 +44,9 @@ from .const import (
     ATTR_COMMAND,
     ATTR_ENABLED,
     ATTR_INTERFACE,
+    ATTR_IP,
+    ATTR_LABEL,
+    ATTR_MAC,
     ATTR_KIND,
     ATTR_NEW_SSID,
     ATTR_PASSWORD,
@@ -68,8 +73,10 @@ from .const import (
     SERVICE_CONTROL_VM,
     SERVICE_CREATE_WIFI_NETWORK,
     SERVICE_DELETE_WIFI_NETWORK,
+    SERVICE_RELEASE_ADDRESS,
     SERVICE_RELOAD_WIFI,
     SERVICE_REMOVE_FIREWALL_RULE,
+    SERVICE_RESERVE_ADDRESS,
     SERVICE_RESTART_SERVICE,
     SERVICE_SET_GUEST_VPN,
     SERVICE_SET_INTERFACE_ZONE,
@@ -132,6 +139,16 @@ SCHEMAS: dict[str, probatio.Schema] = {
     SERVICE_RELOAD_WIFI: probatio.Schema({}),
     SERVICE_SET_GUEST_VPN: probatio.Schema({probatio.Required(ATTR_ENABLED): cv.boolean}),
     SERVICE_TEST_UPS_BATTERY: probatio.Schema({}),
+    # Strings only: a MAC in any notation, an address, a label in any script. The
+    # agent normalises the MAC and judges the address and the label.
+    SERVICE_RESERVE_ADDRESS: probatio.Schema(
+        {
+            probatio.Required(ATTR_MAC): cv.string,
+            probatio.Required(ATTR_IP): cv.string,
+            probatio.Optional(ATTR_LABEL): cv.string,
+        }
+    ),
+    SERVICE_RELEASE_ADDRESS: probatio.Schema({probatio.Required(ATTR_MAC): cv.string}),
 }
 
 

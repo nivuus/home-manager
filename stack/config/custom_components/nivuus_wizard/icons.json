@@ -11,6 +11,8 @@
     "control_vm": { "service": "mdi:monitor" },
     "reload_wifi": { "service": "mdi:wifi-sync" },
     "set_guest_vpn": { "service": "mdi:shield-lock-outline" },
-    "test_ups_battery": { "service": "mdi:battery-sync" }
+    "test_ups_battery": { "service": "mdi:battery-sync" },
+    "reserve_address": { "service": "mdi:ip-network" },
+    "release_address": { "service": "mdi:ip-network-outline" }
   }
 }

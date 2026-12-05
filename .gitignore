@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Local working notes of the development workflow (never published)
+.superpowers/

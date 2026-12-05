@@ -89,7 +89,8 @@
 - **`nivuus_wizard` is versioned here** (it lived only on the reference host
   until 2026-11-16) and is an `OWNED_TREES` entry like `nivuus_vpn`: an update
   replaces the directory whole. Its config entry keeps the keys `ws_host`,
-  `ws_port`, `ws_token`, so an entry created before still loads.
+  `ws_port`, `ws_token`, so an entry created before still loads. Since 1.3.0 it
+  also carries the DHCP reservations (`reserve_address`, `release_address`).
 - **Le watchdog OTBR reste dehors**, désactivé en production le 2026-05-04 :
   213 redémarrages de passerelle par semaine pour zéro récupération.
 

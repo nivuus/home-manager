@@ -174,3 +174,29 @@ set_guest_vpn:
         boolean:
 
 test_ups_battery:
+
+reserve_address:
+  fields:
+    mac:
+      required: true
+      example: "02:00:00:00:00:0a"
+      selector:
+        text:
+    ip:
+      required: true
+      example: 192.168.0.50
+      selector:
+        text:
+    label:
+      required: false
+      example: Kitchen speaker
+      selector:
+        text:
+
+release_address:
+  fields:
+    mac:
+      required: true
+      example: "02:00:00:00:00:0a"
+      selector:
+        text:

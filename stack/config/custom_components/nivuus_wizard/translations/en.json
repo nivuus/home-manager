@@ -284,6 +284,34 @@
     "test_ups_battery": {
       "name": "Test the UPS battery",
       "description": "Starts the UPS's quick battery test. A worn battery can drop the load during the test. Administrators only."
+    },
+    "reserve_address": {
+      "name": "Fix a device's address",
+      "description": "Makes the router always give this device the same address. A device already on another address takes the new one at its next renewal. Administrators only.",
+      "fields": {
+        "mac": {
+          "name": "MAC address",
+          "description": "The device's MAC address, in any usual notation."
+        },
+        "ip": {
+          "name": "IP address",
+          "description": "The address to keep for this device, on the local or the internal network."
+        },
+        "label": {
+          "name": "Label",
+          "description": "A name shown with the fixed address, in any language. Leave it out to have none."
+        }
+      }
+    },
+    "release_address": {
+      "name": "Release a device's fixed address",
+      "description": "Removes the fixed address of this device: it takes whichever address is free next. Administrators only.",
+      "fields": {
+        "mac": {
+          "name": "MAC address",
+          "description": "The MAC address of the device whose fixed address is removed."
+        }
+      }
     }
   },
   "exceptions": {
@@ -357,7 +385,7 @@
       "message": "Nothing to change."
     },
     "failed_write": {
-      "message": "The Wi-Fi configuration could not be written, nothing was changed: {detail}"
+      "message": "The change could not be written, nothing was changed: {detail}"
     },
     "failed_apply": {
       "message": "The change is saved, but the access point did not take it: {detail}"
@@ -394,6 +422,36 @@
     },
     "failed_upscmd": {
       "message": "The UPS refused the battery test: {detail}"
+    },
+    "failed_not_connected": {
+      "message": "This device is not connected, so its address cannot be fixed."
+    },
+    "failed_guest_network": {
+      "message": "This device is on the guest network, which has no fixed addresses."
+    },
+    "failed_wrong_network": {
+      "message": "This address is on another network than the device's."
+    },
+    "failed_reserved_address": {
+      "message": "This address belongs to the network itself (the router, the network or the broadcast address)."
+    },
+    "failed_address_taken": {
+      "message": "This address is already fixed for another device."
+    },
+    "failed_address_leased": {
+      "message": "Another device is using this address right now."
+    },
+    "failed_legacy": {
+      "message": "This device's fixed address comes from an older setup: migrate it first."
+    },
+    "failed_pending_restart": {
+      "message": "Refused, nothing was changed: this network must restart before its fixed addresses can change."
+    },
+    "failed_unknown_reservation": {
+      "message": "There is no fixed address for this device."
+    },
+    "failed_bridge_down": {
+      "message": "Refused, nothing was changed: this device's network is down ({detail}). Its fixed address can be removed, not changed, until that network is up again."
     }
   },
   "selector": {

@@ -22,7 +22,12 @@ the operator's still may. Both channels run the same code in the agent.
 `set_interface_zone`, `create_wifi_network`, `update_wifi_network`,
 `delete_wifi_network`, `set_pppoe_credentials`, and since 1.2.0 the host
 actions `restart_service`, `control_vm`, `reload_wifi`, `set_guest_vpn`,
-`test_ups_battery`. Registered with
+`test_ups_battery`, and since 1.3.0 the DHCP reservations `reserve_address`
+(`mac`, `ip`, optional `label`; no `label` key is sent when none is given, the
+agent refuses a null and reads an omitted one as "no label") and
+`release_address` (`mac`) -- agent actions `dhcp_reserve` and `dhcp_release`.
+They have no MQTT topic, so no ACL line is needed (nor in the denials below).
+Registered with
 `async_register_admin_service`: a call made by a user who is not an
 administrator is refused by Home Assistant before the agent is contacted; a
 call without user (an automation) is allowed, since only administrators edit
@@ -34,7 +39,10 @@ its placeholders.
   command and the agent's result to a translation key: `make test`.
 - The admin check, the schemas and the transport run against Home Assistant's
   own test helpers and a stand-in agent: `make test-ha` (a container; never the
-  live Home Assistant).
+  live Home Assistant). The image is any Home Assistant image plus
+  `pip install pytest-homeassistant` (not `pytest-homeassistant-custom-component`),
+  which has no `make`: run `python -m pytest -q -p no:cacheprovider -p no:respx .`
+  from `tests/ha` with the same docker flags.
 - Home Assistant only checks the shape of a call. What a value may be is the
   agent's rule, on purpose: a second rule here would drift from the first.
 
