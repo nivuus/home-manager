@@ -28,6 +28,17 @@ TROIS REGLES.
    echec : Home Assistant tourne, le reste se repare a chaud. Seul un
    demarrage ou RIEN ne tourne l'est.
 
+4. CODE THIS PACKAGE BUILDS IS REBUILT, every activation. A service with
+   `build:` (stellantis-worker) is not pulled: its image exists only once
+   built here, and rule 1 alone kept the image of its first build forever --
+   the dependency bumps were released and never ran. Each built service is
+   rebuilt before anything starts (Docker's cache makes an unchanged one
+   cheap), so a first start never uses a stale image; a RUNNING one is then
+   recreated with `up -d --no-deps`, which Compose turns into a no-op when
+   the image did not change. A stopped one stays stopped (rule 1) and gets
+   the new image at its next start. A failed build changes nothing: the old
+   image keeps running and the failure line is reported (rule 3).
+
 A FAILED COMPOSE LISTING IS AN ERROR, never an answer. `config --services`
 failing used to read as "nothing declared" and report the phase done with
 nothing started; `ps -a --services` failing used to read as "no container
@@ -107,6 +118,25 @@ def compose_services(*args):
     return [name for name in (proc.stdout or "").split() if name]
 
 
+def built_services(model_json):
+    """The services the compose model builds here rather than pulls."""
+    try:
+        services = json.loads(model_json or "{}").get("services") or {}
+    except ValueError as error:
+        raise ActivationError(f"docker compose config: {error}") from error
+    return [name for name, spec in services.items()
+            if isinstance(spec, dict) and spec.get("build")]
+
+
+def compose_model():
+    """The resolved compose model, as JSON text; a failure is an error."""
+    proc = compose("config", "--format", "json")
+    if proc.returncode != 0:
+        raise ActivationError(
+            f"docker compose config --format json: {last_line(proc.stderr)}")
+    return proc.stdout
+
+
 def running_message(running):
     """The final progress line: the services measured to run, nothing more."""
     return "Running services: " + (", ".join(running) if running else "none")
@@ -127,20 +157,45 @@ def main():
 
 
 def run_phase():
-    """Start the services that have no container, then report what runs."""
+    """Rebuild what this package builds, start what has no container, recreate
+    the running built services, then report what runs."""
     emit({"event": "progress", "pct": 10, "msg": "Demarrage de la domotique"})
+    declared = compose_services("config", "--services")
+    built = built_services(compose_model())
     todo = startup_order(services_to_start(
-        compose_services("config", "--services"),
-        compose_services("ps", "-a", "--services")))
+        declared, compose_services("ps", "-a", "--services")))
+
+    rebuilt = []
+    if built:
+        emit({"event": "progress", "pct": 30,
+              "msg": "Building " + ", ".join(built)})
+        proc = compose("build", *built)
+        if proc.returncode == 0:
+            rebuilt = built
+        else:
+            emit({"event": "progress", "pct": 40,
+                  "msg": "Build failed, previous images kept: "
+                         + last_line(proc.stderr)})
 
     if not todo:
-        emit({"event": "progress", "pct": 90,
+        emit({"event": "progress", "pct": 60,
               "msg": "Tous les services ont deja un conteneur, rien a creer"})
     else:
         proc = compose("up", "-d", *todo)
         if proc.returncode != 0:
             emit({"event": "progress", "pct": 60,
                   "msg": "Partial start: " + last_line(proc.stderr)})
+
+    # Rule 4: only those that were running before this phase and were not
+    # just created by it; a stopped one keeps its owner's choice (rule 1).
+    running_now = compose_services("ps", "--services") if rebuilt else []
+    recreate = [name for name in rebuilt
+                if name not in todo and name in running_now]
+    if recreate:
+        proc = compose("up", "-d", "--no-deps", *recreate)
+        if proc.returncode != 0:
+            emit({"event": "progress", "pct": 80,
+                  "msg": "Recreate failed: " + last_line(proc.stderr)})
 
     running = compose_services("ps", "--services")
     # Fatal only when a start left NOTHING running (rule 3). With nothing to
@@ -151,7 +206,6 @@ def run_phase():
     emit({"event": "progress", "pct": 95, "msg": running_message(running)})
     emit({"event": "done"})
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

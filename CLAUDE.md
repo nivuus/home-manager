@@ -91,6 +91,11 @@
   replaces the directory whole. Its config entry keeps the keys `ws_host`,
   `ws_port`, `ws_token`, so an entry created before still loads. Since 1.3.0 it
   also carries the DHCP reservations (`reserve_address`, `release_address`).
+- **A service built here is rebuilt at every activation** (rule 4 of
+  `hooks/activate.py`): `stellantis-worker` has `build:`, and leaving every
+  existing container alone kept its first image forever, so its dependency
+  bumps were released and never ran. Running: recreated with `up -d
+  --no-deps`; stopped: stays stopped.
 - **Le watchdog OTBR reste dehors**, désactivé en production le 2026-05-04 :
   213 redémarrages de passerelle par semaine pour zéro récupération.
 
