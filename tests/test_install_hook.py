@@ -332,6 +332,30 @@ with tempfile.TemporaryDirectory() as root:
            "const.py", "icons.json", "manifest.json", "protocol.py",
            "services.py", "services.yaml", "strings.json", "translations"])
 
+# The sections masonry module under www/ is owned the same way; the rest of
+# www/ (HACS cards, uploads) belongs to the machine and must survive.
+with tempfile.TemporaryDirectory() as root:
+    dest = pathlib.Path(root) / DEST_REL
+    masonry = dest / "config" / "www" / "nivuus-sections-masonry"
+    masonry.mkdir(parents=True)
+    (masonry / "old.js").write_text("// previous version\n")
+    community = dest / "config" / "www" / "community" / "card"
+    community.mkdir(parents=True)
+    (community / "card.js").write_text("// HACS\n")
+    (dest / "mosquitto").mkdir(parents=True)
+    (dest / "zigbee2mqtt").mkdir(parents=True)
+    (dest / "zigbee2mqtt" / "configuration.yaml").write_text("advanced:\n")
+
+    proc = run(root)
+    check("an update over nivuus-sections-masonry succeeds",
+          proc.returncode, 0)
+    check("a file removed from nivuus-sections-masonry does not survive",
+          (masonry / "old.js").exists(), False)
+    check("nivuus-sections-masonry is laid down",
+          (masonry / "nivuus-sections-masonry.js").is_file(), True)
+    check("www neighbours of nivuus-sections-masonry survive",
+          (community / "card.js").read_text(), "// HACS\n")
+
 # --- un repertoire possede qu'on ne peut pas retirer fait echouer la phase --
 # Un lien symbolique (un depot de developpement monte a la main, par exemple)
 # ne se retire pas avec rmtree. Avaler cette erreur laissait copytree ecrire A
