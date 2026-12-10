@@ -1,4 +1,4 @@
-"""Fixtures for the Home Assistant suite of nivuus_wizard.
+"""Fixtures for the Home Assistant suite (nivuus_wizard, personas_home).
 
 Unlike the other suites of this repository, this one needs Home Assistant and
 its test helpers (pytest-homeassistant): see `make test-ha`. It loads the
@@ -35,7 +35,7 @@ TOKEN = "test-token-not-a-secret"
 
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Let Home Assistant load custom_components/nivuus_wizard."""
+    """Let Home Assistant load the integrations under custom_components/."""
 
 
 @pytest.fixture
