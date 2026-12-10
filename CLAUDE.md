@@ -101,9 +101,15 @@
   entry). HA lays sections in auto-height rows, so a short section next to a
   tall one left a hole; the module turns `.content` into a multi-column flow
   in view mode. Not a theme: users run different themes, Graphite's are
-  generated upstream. Edit mode, and a view showing a section that spans
-  some columns but not all, keep HA's grid. Registered by hand in
-  `lovelace_resources`: bump its `?v=` when the file changes (update the entry, never add a second one: two copies would both patch the view). If HA renames `--content-column-count` or `--column-span`, the module keeps the grid and warns in the console. Spec:
+  generated upstream. Edit mode, a view showing a section that spans some
+  columns but not all, and a frontend that renamed `--content-column-count`
+  or `--column-span` (console warning) keep HA's grid.
+  **Loaded by `frontend: extra_module_url`** from
+  `config/packages/nivuus_sections_masonry.yaml`, which `hooks/frontend_module.py`
+  rewrites at every install with `?v=` = the module's content hash (`/local`
+  is cached 31 days). Never through `.storage/lovelace_resources`: a running
+  HA owns that file. The fragment is read at HA startup, so a new module
+  applies at the next restart. Spec:
   `docs/superpowers/specs/2026-12-10-sections-masonry-design.md`.
 - **Le watchdog OTBR reste dehors**, désactivé en production le 2026-05-04 :
   213 redémarrages de passerelle par semaine pour zéro récupération.

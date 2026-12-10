@@ -15,9 +15,9 @@
 //     width keeps HA's grid, which already places it side by side;
 //   - edit mode keeps the native grid, which section drag and drop needs.
 //
-// It is loaded as a Lovelace resource rather than through a theme: users run
-// different themes, some generated upstream, and a theme rule would reach
-// some devices only. Bump the ?v= of the resource URL when this file changes.
+// It is loaded through `frontend: extra_module_url` (hooks/frontend_module.py)
+// rather than a theme: users run different themes, some generated upstream,
+// and a theme rule would reach some devices only.
 
 const MASONRY_ATTR = "nivuus-masonry";
 const WIDE_ATTR = "nivuus-wide";
@@ -90,8 +90,14 @@ function apply(view) {
   }
 }
 
+// Loaded twice (an old Lovelace resource left beside the frontend fragment),
+// the second copy must not wrap the first: the view is patched once.
+const PATCHED = Symbol.for("nivuus-sections-masonry");
+
 customElements.whenDefined("hui-sections-view").then((viewClass) => {
   const proto = viewClass.prototype;
+  if (proto[PATCHED]) return;
+  proto[PATCHED] = true;
   const updated = proto.updated;
   proto.updated = function (changedProperties) {
     updated.call(this, changedProperties);

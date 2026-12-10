@@ -56,6 +56,7 @@ import secrets
 import shutil
 import sys
 
+import frontend_module
 import mqtt_accounts
 import mqtt_clients
 import safe_files
@@ -429,6 +430,14 @@ def main():
             emit({"event": "progress", "pct": 60, "msg": line})
     except (OSError, ValueError) as exc:
         print(f"home-manager install: zigbee2mqtt frontend token: {exc}",
+              file=sys.stderr)
+        return 1
+
+    try:
+        for line in frontend_module.sync_fragment(dest):
+            emit({"event": "progress", "pct": 62, "msg": line})
+    except (OSError, ValueError) as exc:
+        print(f"home-manager install: sections masonry fragment: {exc}",
               file=sys.stderr)
         return 1
 

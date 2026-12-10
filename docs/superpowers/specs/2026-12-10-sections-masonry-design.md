@@ -51,9 +51,12 @@ showing such a section at the current width keeps HA's grid instead.
 - **Edit mode keeps the native grid**: drag and drop of sections relies on
   it. The module toggles the rule off when `lovelace.editMode` is true.
 - **Where it lives**: versioned in this package under
-  `stack/config/www/nivuus-sections-masonry/`, added to `OWNED_TREES`, and
-  registered once in `lovelace_resources` via the
-  `lovelace/resources/create` WebSocket call. No dashboard config changes.
+  `stack/config/www/nivuus-sections-masonry/`, added to `OWNED_TREES`.
+  Loaded by `frontend: extra_module_url` from a package fragment the install
+  hook rewrites (`config/packages/nivuus_sections_masonry.yaml`, `?v=` = the
+  module's content hash), so a fresh install gets it and an update busts the
+  31-day `/local` cache. Revised from a one-off `lovelace_resources`
+  registration at the owner's request. No dashboard config changes.
 - **Out of scope**: Santé (already masonry), Serveur and Map (strategies),
   gaps *inside* a section (incomplete tile rows — a separate `grid_options`
   pass if wanted).
