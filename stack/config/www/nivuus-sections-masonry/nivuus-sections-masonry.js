@@ -41,8 +41,24 @@ sheet.replaceSync(`
   }
 `);
 
-function columnSpan(section) {
-  return Number(section.style.getPropertyValue("--column-span")) || 1;
+// Both custom properties are private to Home Assistant's sections view. If a
+// frontend update renames one, the view must keep its native grid and say
+// so, never fall back to a guessed value: a guessed column count of 1 would
+// silently turn every view into a single column.
+let warned = false;
+
+function readCount(element, property) {
+  const value = Number(element.style.getPropertyValue(property));
+  return Number.isInteger(value) && value >= 1 ? value : null;
+}
+
+function warnOnce() {
+  if (warned) return;
+  warned = true;
+  console.warn(
+    "nivuus-sections-masonry: --content-column-count or --column-span is " +
+      "missing from hui-sections-view; keeping Home Assistant's grid."
+  );
 }
 
 function isShown(section) {
@@ -56,16 +72,21 @@ function apply(view) {
   if (!root.adoptedStyleSheets.includes(sheet)) {
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
   }
-  const columns =
-    Number(wrapper.style.getPropertyValue("--content-column-count")) || 1;
-  const sections = [...root.querySelectorAll(".content > .section")];
-  const partial = sections.some((section) => {
-    const span = columnSpan(section);
-    return span > 1 && span < columns && isShown(section);
-  });
+  const columns = readCount(wrapper, "--content-column-count");
+  const sections = [...root.querySelectorAll(".content > .section")].map(
+    (element) => ({ element, span: readCount(element, "--column-span") })
+  );
+  if (columns === null || sections.some(({ span }) => span === null)) {
+    warnOnce();
+    view.removeAttribute(MASONRY_ATTR);
+    return;
+  }
+  const partial = sections.some(
+    ({ element, span }) => span > 1 && span < columns && isShown(element)
+  );
   view.toggleAttribute(MASONRY_ATTR, !view.lovelace?.editMode && !partial);
-  for (const section of sections) {
-    section.toggleAttribute(WIDE_ATTR, columnSpan(section) > 1);
+  for (const { element, span } of sections) {
+    element.toggleAttribute(WIDE_ATTR, span > 1);
   }
 }
 
