@@ -26,8 +26,10 @@ moment at best.
 3. Convert to masonry views (layout-card) — loses the sections editor and
    every `grid_options` width. Last resort.
 
-Trade-offs accepted by the owner: reading order becomes column by column;
-a section spanning 2 of 3 columns spans the full width.
+Trade-off accepted by the owner: reading order becomes column by column.
+Revised after measuring: a section spanning 2 of 3 columns, widened to the
+full width, left a hole worse than the grid (Plantes at 1900 px), so a view
+showing such a section at the current width keeps HA's grid instead.
 
 ## Design
 
@@ -41,8 +43,11 @@ a section spanning 2 of 3 columns spans the full width.
   - `.content` becomes `display: block` with
     `column-count: var(--content-column-count)` and the view's own
     `--column-gap`, so the column count still follows HA's width breakpoints;
-  - `.section` gets `break-inside: avoid` and `--row-gap` as bottom margin;
-  - a section whose `--column-span` is not 1 gets `column-span: all`.
+  - `.section` gets `break-inside: avoid` and `--row-gap` as bottom
+    padding (a margin is truncated at a column break);
+  - a section whose `--column-span` is not 1 gets `column-span: all`;
+  - a visible section spanning more than 1 but fewer than all columns keeps
+    the whole view on HA's grid.
 - **Edit mode keeps the native grid**: drag and drop of sections relies on
   it. The module toggles the rule off when `lovelace.editMode` is true.
 - **Where it lives**: versioned in this package under
