@@ -8,7 +8,11 @@
 // flow, in view mode only:
 //   - the column count stays HA's own --content-column-count, so it still
 //     follows HA's width breakpoints;
-//   - a section spanning more than one column spans them all;
+//   - a section spanning every column spans the full width;
+//   - a section spanning some columns but not all cannot be expressed in a
+//     multi-column flow (it would widen to the full width and leave a hole
+//     beside the section next to it), so a view showing one at the current
+//     width keeps HA's grid, which already places it side by side;
 //   - edit mode keeps the native grid, which section drag and drop needs.
 //
 // It is loaded as a Lovelace resource rather than through a theme: users run
@@ -25,29 +29,43 @@ sheet.replaceSync(`
     column-count: var(--content-column-count);
     column-gap: var(--column-gap);
   }
+  /* Padding, not margin: a margin is truncated at a column break, so the
+     last section of a column would touch the full-width section below. */
   :host([${MASONRY_ATTR}]) .section {
     break-inside: avoid;
-    margin-bottom: var(--row-gap);
+    box-sizing: border-box;
+    padding-bottom: var(--row-gap);
   }
   :host([${MASONRY_ATTR}]) .section[${WIDE_ATTR}] {
     column-span: all;
   }
 `);
 
-function isWide(section) {
-  const span = section.style.getPropertyValue("--column-span").trim();
-  return span !== "" && span !== "1";
+function columnSpan(section) {
+  return Number(section.style.getPropertyValue("--column-span")) || 1;
+}
+
+function isShown(section) {
+  return getComputedStyle(section).display !== "none";
 }
 
 function apply(view) {
   const root = view.shadowRoot;
-  if (!root) return;
+  const wrapper = root?.querySelector(".wrapper");
+  if (!wrapper) return;
   if (!root.adoptedStyleSheets.includes(sheet)) {
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
   }
-  view.toggleAttribute(MASONRY_ATTR, !view.lovelace?.editMode);
-  for (const section of root.querySelectorAll(".content > .section")) {
-    section.toggleAttribute(WIDE_ATTR, isWide(section));
+  const columns =
+    Number(wrapper.style.getPropertyValue("--content-column-count")) || 1;
+  const sections = [...root.querySelectorAll(".content > .section")];
+  const partial = sections.some((section) => {
+    const span = columnSpan(section);
+    return span > 1 && span < columns && isShown(section);
+  });
+  view.toggleAttribute(MASONRY_ATTR, !view.lovelace?.editMode && !partial);
+  for (const section of sections) {
+    section.toggleAttribute(WIDE_ATTR, columnSpan(section) > 1);
   }
 }
 
