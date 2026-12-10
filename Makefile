@@ -27,12 +27,16 @@ test:
 	    $(PYTHON) $(PACKAGE_DIR)/tests/$$t.py || exit 1; \
 	done
 
-# The nivuus_wizard actions inside Home Assistant (admin check, schemas,
-# transport, config flow), against a stand-in agent. Needs Home Assistant and
+# The custom integrations inside Home Assistant: nivuus_wizard (admin check,
+# schemas, transport, config flow) against a stand-in agent, and personas_home's
+# config and options flows against a stand-in webhook. Needs Home Assistant and
 # its test helpers (pytest-homeassistant), which the host does not have: run
-# it in a container holding both, as a non-root user, without network, e.g.
-#   docker run --rm --user 1000:1000 --network none -e PYTHONDONTWRITEBYTECODE=1 \
-#     -v "$$PWD:/w:ro" -w /w --entrypoint make <image> test-ha PYTHON=python
+# it in a container holding both, as a non-root user, without network. The
+# image has no make, so call pytest directly; --group-add 0 lets that user read
+# files a root session created:
+#   docker run --rm --user 1000:1000 --group-add 0 --network none \
+#     -e PYTHONDONTWRITEBYTECODE=1 -v "$$PWD:/w:ro" -w /w/tests/ha \
+#     --entrypoint python <image> -m pytest -q -p no:cacheprovider -p no:respx .
 # -p no:respx: respx imports httpx before Home Assistant aliases it, and
 # Home Assistant then refuses to start.
 test-ha:
