@@ -25,6 +25,13 @@
   code), et bgutil exige que client et serveur s'accordent. Épingler le
   serveur garantit donc la dérive. Le service n'est pas optionnel : MA teste
   son URL au démarrage et lève `LoginFailed` si elle ne répond pas.
+- **Every service on a moving tag carries `com.centurylinklabs.watchtower.enable`**
+  (since 2026-12-13): it is the label the `mqtt` agent's update entities
+  follow. Without it an image is pulled once and never again — MA and bgutil
+  ran an August yt-dlp until YouTube Music stopped loading. Digest-pinned
+  (`mosquitto`) and built (`stellantis-worker`) services must not carry it;
+  `tests/test_compose_portable.py` derives the rule from each `image:`. MA and
+  bgutil must be updated together.
 - **Les lecteurs Music Assistant sont préfixés `musique_`.** Ils sont bâtis
   sur des entités Cast qui existent toujours ; sans préfixe explicite,
   l'intégration `music_assistant` créerait des `media_player.enceinte_cuisine_2`

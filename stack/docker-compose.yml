@@ -15,6 +15,15 @@
 # supprime.
 name: home-manager
 
+# Image updates. The mqtt agent offers an update entity in Home Assistant for
+# every container labelled com.centurylinklabs.watchtower.enable, and installs
+# it on request by replaying this compose. A service on a moving tag without
+# the label is pulled once, at install, and never again: music-assistant and
+# bgutil-pot-provider ran an August yt-dlp until December, and YouTube Music
+# stopped loading. So every service whose image follows a tag carries it;
+# mosquitto (pinned by digest) and stellantis-worker (built here, rebuilt at
+# every activation) do not. tests/test_compose_portable.py enforces both.
+
 services:
   homeassistant:
     container_name: homeassistant
@@ -41,6 +50,8 @@ services:
   docker-socket-proxy:
     container_name: docker-socket-proxy
     image: tecnativa/docker-socket-proxy:latest
+    labels:
+      com.centurylinklabs.watchtower.enable: true
     restart: always
     read_only: true
     tmpfs:
@@ -108,6 +119,8 @@ services:
   otbr:
     container_name: otbr
     image: bnutzer/otbr-tcp
+    labels:
+      com.centurylinklabs.watchtower.enable: true
     restart: always
     privileged: true
     network_mode: host
@@ -152,6 +165,8 @@ services:
   zigbee2mqtt:
     container_name: zigbee2mqtt
     image: koenkk/zigbee2mqtt:latest
+    labels:
+      com.centurylinklabs.watchtower.enable: true
     restart: always
     network_mode: host
     volumes:
@@ -166,6 +181,8 @@ services:
   matterjs-server:
     container_name: matterjs-server
     image: ghcr.io/matter-js/matterjs-server:stable
+    labels:
+      com.centurylinklabs.watchtower.enable: true
     restart: unless-stopped
     network_mode: host
     environment:
@@ -192,6 +209,8 @@ services:
   music-assistant:
     container_name: music-assistant
     image: ghcr.io/music-assistant/server:latest
+    labels:
+      com.centurylinklabs.watchtower.enable: true
     restart: unless-stopped
     network_mode: host
     volumes:
@@ -217,6 +236,8 @@ services:
   bgutil-pot-provider:
     container_name: bgutil-pot-provider
     image: brainicism/bgutil-ytdlp-pot-provider:latest
+    labels:
+      com.centurylinklabs.watchtower.enable: true
     restart: unless-stopped
     init: true
     ports:
