@@ -172,6 +172,19 @@ NOT_INTERPOLATED = {"COMPOSE_FILE", "ZIGBEE_PORT"}
 check("aucune variable du gabarit orpheline",
       sorted(declared - interpolated - NOT_INTERPOLATED), [])
 
+# Image updates: the mqtt agent only tracks containers carrying this label.
+# An image that follows a tag must carry it, or it is pulled once and never
+# again (music-assistant ran an August yt-dlp until 2026-12-13). An image
+# pinned by digest, or built here, must not: the agent would pull a tag the
+# pin exists to refuse, or a name no registry serves.
+UPDATE_LABEL = "com.centurylinklabs.watchtower.enable"
+for name, service in main["services"].items():
+    image = service.get("image", "")
+    follows_tag = bool(image) and "@sha256:" not in image and "build" not in service
+    labels = service.get("labels") or {}
+    check(f"{name}: update tracking matches its image ({image or 'built'})",
+          labels.get(UPDATE_LABEL) is True, follows_tag)
+
 if failures:
     print("\n".join(failures))
     sys.exit(1)
